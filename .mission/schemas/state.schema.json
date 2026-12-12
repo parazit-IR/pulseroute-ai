@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PulseRouteMissionState",
+  "type": "object",
+  "required": [
+    "mission_id",
+    "version",
+    "status",
+    "current_phase",
+    "active_task",
+    "active_task_dependencies",
+    "assigned_agent",
+    "completed_tasks",
+    "pending_tasks",
+    "git",
+    "implemented_features",
+    "test_results",
+    "known_defects",
+    "blockers",
+    "retry_history",
+    "next_executable_action",
+    "usage_limit",
+    "updated_at"
+  ],
+  "properties": {
+    "mission_id": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["INITIALIZING", "IN_PROGRESS", "PAUSED_QUOTA", "BLOCKED", "COMPLETED"]
+    },
+    "current_phase": { "type": "string", "minLength": 1 },
+    "active_task": { "type": ["string", "null"] },
+    "active_task_dependencies": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "assigned_agent": { "type": "string", "minLength": 1 },
+    "completed_tasks": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "pending_tasks": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "git": {
+      "type": "object",
+      "required": ["branch", "commit", "working_tree_clean", "untracked_count", "modified_count"],
+      "properties": {
+        "branch": { "type": "string" },
+        "commit": { "type": "string" },
+        "working_tree_clean": { "type": "boolean" },
+        "untracked_count": { "type": "integer", "minimum": 0 },
+        "modified_count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "implemented_features": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "test_results": {
+      "type": "object",
+      "required": ["last_run_at", "suites"],
+      "properties": {
+        "last_run_at": { "type": ["string", "null"] },
+        "suites": { "type": "object" }
+      }
+    },
+    "known_defects": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "blockers": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "retry_history": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "next_executable_action": { "type": "string", "minLength": 1 },
+    "usage_limit": {
+      "type": "object",
+      "required": ["status", "remaining_fraction", "reset_time", "last_checked_at"],
+      "properties": {
+        "status": { "type": "string", "enum": ["OK", "WARNING", "EXHAUSTED", "UNKNOWN"] },
+        "remaining_fraction": { "type": ["number", "null"] },
+        "reset_time": { "type": ["string", "null"] },
+        "last_checked_at": { "type": ["string", "null"] }
+      }
+    },
+    "conversation_id": { "type": ["string", "null"] },
+    "updated_at": { "type": "string", "minLength": 1 }
+  }
+}

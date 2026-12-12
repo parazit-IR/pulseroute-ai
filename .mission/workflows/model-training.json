@@ -1,0 +1,23 @@
+{
+  "name": "model-training",
+  "version": "1.0.0",
+  "feature_lifecycle": [
+    "BACKLOG",
+    "READY",
+    "IMPLEMENTATION",
+    "CODE_REVIEW",
+    "UNIT_TESTS",
+    "INTEGRATION_TESTS",
+    "QA_REVIEW",
+    "DONE"
+  ],
+  "failure_protocol": [
+    "1. Capture exact failure output and exit code",
+    "2. Classify defect category (compilation, contract, domain_invariant, infra, quota, security)",
+    "3. Assign owning engineering agent role",
+    "4. Implement targeted fix without disabling tests",
+    "5. Rerun affected and dependent test suites",
+    "6. Persist updated STATE.json and verified CHECKPOINT.json"
+  ],
+  "command": "python3 -m harness.cli workflow run --name model-training"
+}

@@ -1,0 +1,24 @@
+{
+  "checkpoint_id": "CP-001",
+  "phase": "PHASE_0",
+  "completed_task_id": "P0-T01",
+  "git_commit": "UNCOMMITTED",
+  "git_branch": "main",
+  "verified": true,
+  "summary": "Phase 0 Mission Bootstrap verified with 9/9 harness and recovery tests",
+  "resume_command": "./scripts/resume-mission.sh",
+  "created_at": "2026-12-12T13:28:26.712226+00:00",
+  "history": [
+    {
+      "checkpoint_id": "CP-000",
+      "phase": "PHASE_0",
+      "completed_task_id": null,
+      "git_commit": "UNCOMMITTED",
+      "git_branch": "main",
+      "verified": true,
+      "summary": "Mission persistence schemas and engineering harness initialized",
+      "resume_command": "./scripts/resume-mission.sh",
+      "created_at": "2026-12-12T13:26:31.156341+00:00"
+    }
+  ]
+}

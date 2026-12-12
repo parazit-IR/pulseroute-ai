@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PulseRouteMissionCheckpoint",
+  "type": "object",
+  "required": [
+    "checkpoint_id",
+    "phase",
+    "completed_task_id",
+    "git_commit",
+    "git_branch",
+    "verified",
+    "summary",
+    "resume_command",
+    "created_at",
+    "history"
+  ],
+  "properties": {
+    "checkpoint_id": { "type": "string" },
+    "phase": { "type": "string" },
+    "completed_task_id": { "type": ["string", "null"] },
+    "git_commit": { "type": "string" },
+    "git_branch": { "type": "string" },
+    "verified": { "type": "boolean" },
+    "summary": { "type": "string" },
+    "resume_command": { "type": "string" },
+    "created_at": { "type": "string" },
+    "history": {
+      "type": "array",
+      "items": { "type": "object" }
+    }
+  }
+}

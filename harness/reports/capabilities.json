@@ -1,0 +1,81 @@
+{
+  "timestamp": "2026-12-12T13:27:54.009494+00:00",
+  "platform_info": "Linux-6.14.0-37-generic-x86_64-with-glibc2.39",
+  "cpu_count": 12,
+  "memory_total_mb": 15733,
+  "memory_available_mb": 4524,
+  "disk_free_gb": 324.85,
+  "tools": {
+    "git": {
+      "available": true,
+      "path": "/usr/bin/git",
+      "version": "git version 2.43.0"
+    },
+    "java": {
+      "available": true,
+      "path": "/home/jalalkamali/.sdkman/candidates/java/current/bin/java",
+      "version": "openjdk version \"21.0.13\" 2026-10-20 LTS"
+    },
+    "mvn": {
+      "available": true,
+      "path": "/home/jalalkamali/.sdkman/candidates/maven/current/bin/mvn",
+      "version": "Apache Maven 3.9.6 (bc0240f3c744dd6b6ec2920b3cd08dcc295161ae)"
+    },
+    "python3": {
+      "available": true,
+      "path": "/usr/bin/python3",
+      "version": "Python 3.12.3"
+    },
+    "pip": {
+      "available": true,
+      "path": "/usr/bin/python3",
+      "version": "pip 24.0 from /usr/lib/python3/dist-packages/pip (python 3.12)"
+    },
+    "node": {
+      "available": true,
+      "path": "/home/jalalkamali/.nvm/versions/node/v22.23.4/bin/node",
+      "version": "v22.23.4"
+    },
+    "npm": {
+      "available": true,
+      "path": "/home/jalalkamali/.nvm/versions/node/v22.23.4/bin/npm",
+      "version": "10.9.9"
+    },
+    "docker": {
+      "available": true,
+      "path": "/usr/bin/docker",
+      "version": "Docker version 29.9.2, build a82e528"
+    },
+    "docker_compose": {
+      "available": true,
+      "path": "/usr/bin/docker",
+      "version": "Docker Compose version v5.6.1"
+    },
+    "psql": {
+      "available": true,
+      "path": "/usr/bin/psql",
+      "version": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)"
+    },
+    "ollama": {
+      "available": true,
+      "path": "/usr/local/bin/ollama",
+      "version": "Warning: could not connect to a running Ollama instance"
+    },
+    "google_chrome": {
+      "available": false,
+      "path": null,
+      "version": null
+    },
+    "agy": {
+      "available": true,
+      "path": "/home/jalalkamali/.local/bin/agy",
+      "version": "1.5.30"
+    },
+    "zip": {
+      "available": true,
+      "path": "/usr/bin/zip",
+      "version": "Copyright (c) 1990-2008 Info-ZIP - Type 'zip \"-L\"' for software license."
+    }
+  },
+  "services": {}
+}

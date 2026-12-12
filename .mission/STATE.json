@@ -1,0 +1,65 @@
+{
+  "mission_id": "pulseroute-ai-v1.0",
+  "version": "1.0.0",
+  "status": "IN_PROGRESS",
+  "current_phase": "PHASE_1",
+  "active_task": "P1-T01",
+  "active_task_dependencies": [
+    "P0-T01"
+  ],
+  "assigned_agent": "Software Architect Agent",
+  "completed_tasks": [
+    "P0-T01"
+  ],
+  "pending_tasks": [
+    "P1-T01",
+    "P1-T02",
+    "P2-T01",
+    "P3-T01",
+    "P4-T01",
+    "P5-T01",
+    "P6-T01",
+    "P7-T01",
+    "P8-T01",
+    "P9-T01",
+    "P10-T01"
+  ],
+  "git": {
+    "branch": "main",
+    "commit": "UNCOMMITTED",
+    "working_tree_clean": false,
+    "untracked_count": 7,
+    "modified_count": 0
+  },
+  "implemented_features": [
+    "Persistent .mission/ JSON schemas and atomic state manager",
+    "Official agy v1.5.27 external local supervisor with quota inspection and flock",
+    "Local engineering harness with capability detector and security scanner",
+    "Phase 0 Mission Bootstrap: .mission state system, 19 agents, 20 workflows, agy supervisor, engineering harness, and ADRs"
+  ],
+  "test_results": {
+    "last_run_at": "2026-12-12T13:28:26.180017+00:00",
+    "suites": {
+      "harness_unit_and_recovery": {
+        "passed": true,
+        "total": 9,
+        "failures": 0,
+        "duration_ms": 1089,
+        "details": "9/9 atomic state, schema, flock, quota reset/backoff, error classification, and security scanner tests passed",
+        "timestamp": "2026-12-12T13:28:26.180017+00:00"
+      }
+    }
+  },
+  "known_defects": [],
+  "blockers": [],
+  "retry_history": [],
+  "next_executable_action": "Start P1-T01: Define Hexagonal boundaries, OpenAPI & Python API contracts, and 15+ Pluggable Provider ports",
+  "usage_limit": {
+    "status": "UNKNOWN",
+    "remaining_fraction": null,
+    "reset_time": null,
+    "last_checked_at": "2026-12-12T13:28:25.106521+00:00"
+  },
+  "conversation_id": "602f3b5a-7ac2-4958-b189-8581cf19f1cc",
+  "updated_at": "2026-12-12T13:28:26.203703+00:00"
+}
