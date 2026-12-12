@@ -1,0 +1,163 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: pulseroute-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-pulseroute}
+      POSTGRES_USER: ${POSTGRES_USER:-pulseroute}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pulseroute_local_dev}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pulseroute_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pulseroute} -d ${POSTGRES_DB:-pulseroute}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: pulseroute-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - pulseroute_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  ai-service:
+    build:
+      context: .
+      dockerfile: ai-service/Dockerfile
+    container_name: pulseroute-ai-service
+    environment:
+      APP_PROFILE: ${APP_PROFILE:-DEMO}
+      APP_ALLOW_EXTERNAL_NETWORK: ${APP_ALLOW_EXTERNAL_NETWORK:-false}
+      APP_FORECAST_PROVIDER: ${APP_FORECAST_PROVIDER:-lightgbm}
+      APP_ANOMALY_PROVIDER: ${APP_ANOMALY_PROVIDER:-isolation-forest}
+      APP_OPTIMIZATION_PROVIDER: ${APP_OPTIMIZATION_PROVIDER:-ortools}
+      APP_LLM_PROVIDER: ${APP_LLM_PROVIDER:-mock}
+      APP_LLM_MODEL: ${APP_LLM_MODEL:-qwen2.5:7b}
+      APP_OLLAMA_BASE_URL: ${APP_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      APP_EMBEDDING_PROVIDER: ${APP_EMBEDDING_PROVIDER:-local}
+      APP_VECTOR_STORE_PROVIDER: ${APP_VECTOR_STORE_PROVIDER:-pgvector}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-pulseroute}
+      POSTGRES_USER: ${POSTGRES_USER:-pulseroute}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pulseroute_local_dev}
+      SIMULATION_SEED: ${SIMULATION_SEED:-42}
+      NO_PROXY: localhost,127.0.0.1,::1,postgres,redis,backend,ai-service,host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${AI_SERVICE_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pulseroute-backend
+    environment:
+      APP_PROFILE: ${APP_PROFILE:-DEMO}
+      APP_ALLOW_EXTERNAL_NETWORK: ${APP_ALLOW_EXTERNAL_NETWORK:-false}
+      APP_DATA_PROVIDER: ${APP_DATA_PROVIDER:-synthetic}
+      APP_FORECAST_PROVIDER: ${APP_FORECAST_PROVIDER:-lightgbm}
+      APP_OPTIMIZATION_PROVIDER: ${APP_OPTIMIZATION_PROVIDER:-ortools}
+      APP_LLM_PROVIDER: ${APP_LLM_PROVIDER:-mock}
+      APP_LLM_MODEL: ${APP_LLM_MODEL:-qwen2.5:7b}
+      APP_EMBEDDING_PROVIDER: ${APP_EMBEDDING_PROVIDER:-local}
+      APP_VECTOR_STORE_PROVIDER: ${APP_VECTOR_STORE_PROVIDER:-pgvector}
+      APP_EVENT_PROVIDER: ${APP_EVENT_PROVIDER:-in-memory}
+      APP_MAP_PROVIDER: ${APP_MAP_PROVIDER:-offline}
+      APP_ROUTING_PROVIDER: ${APP_ROUTING_PROVIDER:-synthetic}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-pulseroute}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-pulseroute}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-pulseroute_local_dev}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      AI_SERVICE_URL: http://ai-service:8000
+      NO_PROXY: localhost,127.0.0.1,::1,postgres,redis,backend,ai-service
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: pulseroute-frontend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/ >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: pulseroute-prometheus
+    profiles: ["observability"]
+    volumes:
+      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - backend
+      - ai-service
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: pulseroute-grafana
+    profiles: ["observability"]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: pulseroute_admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  pulseroute_pgdata:
+  pulseroute_redisdata:

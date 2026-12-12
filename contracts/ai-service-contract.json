@@ -1,0 +1,251 @@
+{
+  "service": "pulseroute-ai-service",
+  "version": "1.0.0",
+  "base_url": "http://127.0.0.1:8000",
+  "headers": {
+    "correlation_id": "X-Correlation-ID"
+  },
+  "units": {
+    "currency": "TOMAN",
+    "rial_per_toman": 10,
+    "quantity": "CARTON",
+    "distance": "KM",
+    "duration": "HOURS"
+  },
+  "endpoints": {
+    "health": {
+      "method": "GET",
+      "path": "/health",
+      "response": {
+        "status": "UP",
+        "profile": "DEMO | LOCAL-AI | TEST",
+        "allow_external_network": false,
+        "providers": {
+          "forecast": "lightgbm | seasonal_baseline",
+          "anomaly": "isolation_forest | zscore_baseline",
+          "optimization": "ortools | greedy_baseline",
+          "llm": "mock | ollama | openai_compatible",
+          "llm_model": "qwen2.5:7b",
+          "embedding": "local_multilingual | deterministic_test",
+          "vector_store": "pgvector | in_memory"
+        }
+      }
+    },
+    "forecast_train": {
+      "method": "POST",
+      "path": "/internal/v1/forecast/train",
+      "request": {
+        "provider": "lightgbm | seasonal_baseline",
+        "sales_records": "array<SalesHistoryRecord>",
+        "seed": 42
+      },
+      "response": {
+        "model_version": "string",
+        "provider": "string",
+        "trained_at": "ISO-8601",
+        "train_rows": "integer",
+        "test_rows": "integer",
+        "metrics": {
+          "mae": "number",
+          "rmse": "number",
+          "wape": "number"
+        },
+        "baseline_metrics": {
+          "mae": "number",
+          "rmse": "number",
+          "wape": "number"
+        },
+        "outperforms_baseline": "boolean",
+        "warehouse_errors": "array<WarehouseErrorMetric>",
+        "product_errors": "array<ProductErrorMetric>",
+        "degradation_detected": "boolean"
+      }
+    },
+    "forecast_predict": {
+      "method": "POST",
+      "path": "/internal/v1/forecast/predict",
+      "request": {
+        "warehouse_codes": "array<string>",
+        "product_skus": "array<string>",
+        "horizons_days": [1, 7, 30],
+        "reference_date": "YYYY-MM-DD",
+        "demand_multiplier": 1.0
+      },
+      "response": {
+        "model_version": "string",
+        "provider": "string",
+        "generated_at": "ISO-8601",
+        "predictions": [
+          {
+            "warehouse_code": "string",
+            "product_sku": "string",
+            "horizon_days": 7,
+            "horizon_label": "24h | 7d | 30d",
+            "predicted_demand_cartons": "integer",
+            "lower_bound_cartons": "integer",
+            "upper_bound_cartons": "integer",
+            "confidence_level": 0.9
+          }
+        ]
+      }
+    },
+    "stockout_risk": {
+      "method": "POST",
+      "path": "/internal/v1/forecast/stockout-risk",
+      "request": {
+        "items": [
+          {
+            "warehouse_code": "string",
+            "product_sku": "string",
+            "available_cartons": "integer",
+            "inbound_cartons": "integer",
+            "safety_stock_cartons": "integer",
+            "lead_time_days": "number",
+            "predicted_7d_demand_cartons": "integer"
+          }
+        ]
+      },
+      "response": {
+        "assessments": [
+          {
+            "warehouse_code": "string",
+            "product_sku": "string",
+            "projected_shortage_cartons": "integer",
+            "days_of_cover": "number",
+            "risk_score": "number",
+            "risk_level": "LOW | MEDIUM | HIGH | CRITICAL",
+            "will_stockout_within_lead_time": "boolean"
+          }
+        ]
+      }
+    },
+    "anomaly_detect": {
+      "method": "POST",
+      "path": "/internal/v1/anomaly/detect",
+      "request": {
+        "shipment_records": "array<ShipmentCostRecord>"
+      },
+      "response": {
+        "provider": "string",
+        "anomalies": "array<DetectedAnomaly>"
+      }
+    },
+    "optimization_redistribute": {
+      "method": "POST",
+      "path": "/internal/v1/optimization/redistribute",
+      "request": {
+        "destination_warehouse": "string",
+        "product_sku": "string",
+        "required_shortage_cartons": "integer",
+        "destination_free_capacity_cartons": "integer",
+        "max_delivery_hours": "number",
+        "time_limit_seconds": 5.0,
+        "sources": [
+          {
+            "warehouse_code": "string",
+            "on_hand_cartons": "integer",
+            "reserved_cartons": "integer",
+            "safety_stock_cartons": "integer",
+            "cost_per_carton_toman": "integer",
+            "fixed_vehicle_cost_toman": "integer",
+            "vehicle_capacity_cartons": "integer",
+            "available_vehicles": "integer",
+            "distance_km": "number",
+            "transit_hours": "number"
+          }
+        ]
+      },
+      "response": {
+        "provider": "ortools | greedy_baseline",
+        "solver_status": "OPTIMAL | FEASIBLE | INFEASIBLE | TIMEOUT | INVALID_INPUT",
+        "proven_optimal": "boolean",
+        "solve_duration_ms": "number",
+        "recommended_scenario": "ScenarioPlan",
+        "alternative_scenarios": "array<ScenarioPlan>",
+        "baseline_comparison": {
+          "baseline_name": "string",
+          "baseline_cost_toman": "integer",
+          "cost_difference_toman": "integer",
+          "savings_percent": "number"
+        },
+        "constraint_violations": "array<string>"
+      }
+    },
+    "optimization_routes": {
+      "method": "POST",
+      "path": "/internal/v1/optimization/routes",
+      "request": {
+        "depot_code": "string",
+        "vehicles": "array<VehicleSpec>",
+        "stops": "array<DeliveryStopSpec>",
+        "time_limit_seconds": 5.0
+      },
+      "response": {
+        "provider": "string",
+        "solver_status": "OPTIMAL | FEASIBLE | INFEASIBLE | TIMEOUT | INVALID_INPUT",
+        "proven_optimal": "boolean",
+        "solve_duration_ms": "number",
+        "total_distance_km": "number",
+        "total_cost_toman": "integer",
+        "routes": "array<VehicleRoutePlan>"
+      }
+    },
+    "rag_ingest": {
+      "method": "POST",
+      "path": "/internal/v1/rag/ingest",
+      "request": {
+        "doc_code": "string",
+        "title": "string",
+        "language": "fa | en | bilingual",
+        "category": "string",
+        "version": "string",
+        "allowed_roles": "array<string>",
+        "content": "string",
+        "is_synthetic": true
+      }
+    },
+    "rag_retrieve": {
+      "method": "POST",
+      "path": "/internal/v1/rag/retrieve",
+      "request": {
+        "query": "string",
+        "user_role": "string",
+        "top_k": 4
+      },
+      "response": {
+        "embedding_provider": "string",
+        "vector_store_provider": "string",
+        "chunks": "array<CitedPolicyChunk>"
+      }
+    },
+    "agent_assist": {
+      "method": "POST",
+      "path": "/internal/v1/agent/assist",
+      "request": {
+        "question": "string",
+        "language": "fa | en",
+        "user_id": "string",
+        "user_role": "string",
+        "context": "object"
+      },
+      "response": {
+        "trace_id": "string",
+        "operating_profile": "DEMO | LOCAL-AI | TEST",
+        "llm_provider": "mock | ollama | openai_compatible",
+        "llm_model": "string",
+        "is_deterministic_mock": "boolean",
+        "intent": "string",
+        "answer": "string",
+        "tool_calls": "array<AuditedToolCall>",
+        "citations": "array<CitedPolicyChunk>",
+        "fact_validation": {
+          "passed": "boolean",
+          "checked_numbers": "array<string>",
+          "notes": "string"
+        },
+        "proposed_recommendation": "object | null",
+        "requires_human_approval": true
+      }
+    }
+  }
+}

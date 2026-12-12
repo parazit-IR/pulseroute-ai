@@ -1,0 +1,68 @@
+name: PulseRoute AI Sovereign CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  APP_PROFILE: TEST
+  APP_ALLOW_EXTERNAL_NETWORK: "false"
+  NO_PROXY: localhost,127.0.0.1,::1
+
+jobs:
+  harness-and-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Harness & Recovery Unit Tests
+        run: python3 -m unittest discover -s harness/tests -v
+      - name: Workspace Secret & Sovereign Guard Scan
+        run: python3 -m harness.cli security-scan
+
+  ai-service-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python AI Dependencies
+        run: |
+          python3 -m venv ai-service/.venv
+          ai-service/.venv/bin/pip install -r ai-service/requirements.txt
+      - name: Run ML, OR-Tools, Agent, and RAG Tests
+        run: ai-service/.venv/bin/pytest ai-service/tests -v
+
+  backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Run Spring Boot Domain, Provider Contract, and API Tests
+        working-directory: backend
+        run: mvn -B test
+
+  frontend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install, Typecheck, Test, and Build React Dashboard
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run test -- --run
+          npm run build

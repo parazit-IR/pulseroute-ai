@@ -1,0 +1,77 @@
+server:
+  port: ${BACKEND_PORT:8080}
+  error:
+    include-message: always
+
+spring:
+  application:
+    name: pulseroute-backend
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:5432/pulseroute}
+    username: ${SPRING_DATASOURCE_USERNAME:pulseroute}
+    password: ${SPRING_DATASOURCE_PASSWORD:pulseroute_local_dev}
+    hikari:
+      maximum-pool-size: 15
+      minimum-idle: 3
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:127.0.0.1}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      timeout: 2s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: pulseroute-backend
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+pulseroute:
+  profile: ${APP_PROFILE:DEMO}
+  allow-external-network: ${APP_ALLOW_EXTERNAL_NETWORK:false}
+  outbound-allowlist: ${APP_OUTBOUND_ALLOWLIST:127.0.0.1,localhost,postgres,redis,ai-service,backend,ollama}
+  ai-service-url: ${AI_SERVICE_URL:http://127.0.0.1:8000}
+  simulation:
+    seed: ${SIMULATION_SEED:42}
+    demo-profile: ${SIMULATION_DEMO_PROFILE:default}
+  providers:
+    data: ${APP_DATA_PROVIDER:synthetic}
+    forecast: ${APP_FORECAST_PROVIDER:lightgbm}
+    anomaly: ${APP_ANOMALY_PROVIDER:isolation-forest}
+    optimization: ${APP_OPTIMIZATION_PROVIDER:ortools}
+    llm: ${APP_LLM_PROVIDER:mock}
+    llm-model: ${APP_LLM_MODEL:qwen2.5:7b}
+    embedding: ${APP_EMBEDDING_PROVIDER:local}
+    vector-store: ${APP_VECTOR_STORE_PROVIDER:pgvector}
+    event: ${APP_EVENT_PROVIDER:in-memory}
+    notification: ${APP_NOTIFICATION_PROVIDER:in-app}
+    map: ${APP_MAP_PROVIDER:offline}
+    routing: ${APP_ROUTING_PROVIDER:synthetic}
+    clock: ${APP_CLOCK_PROVIDER:simulated}
+  security:
+    jwt-secret: ${APP_SECURITY_JWT_SECRET:pulseroute-local-sovereign-demo-jwt-signing-key-2026-min-256-bits}
+    jwt-expiration-seconds: ${APP_SECURITY_JWT_EXPIRATION_SECONDS:28800}
+    cors-allowed-origins: ${APP_CORS_ORIGINS:http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173}

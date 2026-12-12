@@ -1,6 +1,6 @@
 {
   "mission_id": "pulseroute-ai-v1.0",
-  "updated_at": "2026-12-12T13:28:26.195533+00:00",
+  "updated_at": "2026-12-12T13:46:53.734887+00:00",
   "tasks": [
     {
       "id": "P0-T01",
@@ -22,7 +22,7 @@
       "phase": "PHASE_1",
       "title": "Define Hexagonal boundaries, OpenAPI & Python API contracts, and 15+ Pluggable Provider ports",
       "role": "Software Architect Agent",
-      "status": "READY",
+      "status": "DONE",
       "dependencies": [
         "P0-T01"
       ],
@@ -38,7 +38,7 @@
       "phase": "PHASE_1",
       "title": "Provision PostgreSQL 16 (pgvector) & Redis infrastructure, Flyway migrations, and Spring Boot / FastAPI / React skeletons",
       "role": "Database Engineering Agent",
-      "status": "BACKLOG",
+      "status": "DONE",
       "dependencies": [
         "P1-T01"
       ],

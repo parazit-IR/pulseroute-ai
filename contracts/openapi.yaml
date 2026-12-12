@@ -1,0 +1,240 @@
+openapi: 3.1.0
+info:
+  title: PulseRoute AI — Distribution & Logistics Decision-Support API
+  version: 1.0.0
+  description: >
+    Enterprise-grade sovereign logistics decision-support REST API for fictional
+    Parsian Pakhsh Iranian FMCG distribution network (Synthetic Data MVP for Golrang Innovation Award Challenge 9).
+servers:
+  - url: http://127.0.0.1:8080
+    description: Local On-Premise Operational Core
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    CorrelationId:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+  schemas:
+    ApiError:
+      type: object
+      required: [code, message, correlationId, timestamp]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        correlationId: { type: string }
+        timestamp: { type: string, format: date-time }
+        details: { type: array, items: { type: string } }
+    RecommendationStatus:
+      type: string
+      enum: [DRAFT, PENDING_APPROVAL, APPROVED, REJECTED, EXECUTING, EXECUTED, FAILED, CANCELLED]
+    OperatingProfile:
+      type: string
+      enum: [DEMO, LOCAL-AI, TEST]
+paths:
+  /api/v1/auth/login:
+    post:
+      summary: Authenticate user and issue JWT token
+      security: []
+      responses:
+        "200": { description: Authenticated user profile and JWT }
+  /api/v1/auth/me:
+    get:
+      summary: Get current authenticated user and RBAC roles
+      responses:
+        "200": { description: Current user identity }
+  /api/v1/dashboard/summary:
+    get:
+      summary: Executive operational KPIs, risk ranking, cost trends, network status, and active AI profile
+      responses:
+        "200": { description: Executive dashboard aggregate payload }
+  /api/v1/warehouses:
+    get:
+      summary: List central DC and 12 regional Iranian warehouses with utilization and risk metrics
+      responses:
+        "200": { description: Warehouse collection }
+  /api/v1/warehouses/{id}:
+    get:
+      summary: Warehouse detail, inventory summary, inbound/outbound shipments, and capacity
+      responses:
+        "200": { description: Warehouse detail }
+  /api/v1/products:
+    get:
+      summary: Paginated FMCG product catalog across 20 categories with prices and promotions
+      responses:
+        "200": { description: Paginated product catalog }
+  /api/v1/inventory:
+    get:
+      summary: Filterable warehouse-product inventory levels, reservations, safety stocks, and stockout risk
+      responses:
+        "200": { description: Paginated inventory items }
+  /api/v1/inventory/import-csv:
+    post:
+      summary: Import inventory records using CsvInventoryDataProvider contract
+      responses:
+        "200": { description: CSV import result }
+  /api/v1/orders:
+    get:
+      summary: Retail customer orders and historical sales summary
+      responses:
+        "200": { description: Paginated sales and orders }
+    post:
+      summary: Create synthetic retail order inside simulation
+      responses:
+        "201": { description: Order created }
+  /api/v1/fleet:
+    get:
+      summary: Fleet vehicles with capacity, home warehouse, status, and utilization
+      responses:
+        "200": { description: Fleet collection }
+  /api/v1/shipments:
+    get:
+      summary: Inter-warehouse transfers and customer shipments with costs and delays
+      responses:
+        "200": { description: Shipments list }
+  /api/v1/forecasts:
+    get:
+      summary: Demand forecasts (24h, 7d, 30d), uncertainty bands, stockout risk, and model metadata
+      responses:
+        "200": { description: Forecast predictions and evaluation summary }
+  /api/v1/forecasts/train:
+    post:
+      summary: Trigger LightGBM & baseline model training and chronological backtesting
+      responses:
+        "200": { description: Model training & evaluation metrics (MAE, RMSE, WAPE) }
+  /api/v1/alerts:
+    get:
+      summary: Stockout, transport cost anomaly, capacity, and model degradation alerts
+      responses:
+        "200": { description: Alerts collection }
+  /api/v1/alerts/{id}/acknowledge:
+    post:
+      summary: Acknowledge operational alert
+      responses:
+        "200": { description: Alert acknowledged }
+  /api/v1/optimization/redistribute:
+    post:
+      summary: Run OR-Tools CP-SAT inventory redistribution and scenario generation
+      responses:
+        "200": { description: Multi-scenario optimization solution }
+  /api/v1/optimization/routes:
+    post:
+      summary: Run OR-Tools Vehicle Routing Problem (VRP) demonstration
+      responses:
+        "200": { description: Vehicle routes, distances, and costs }
+  /api/v1/optimization/mashhad-fixture:
+    post:
+      summary: Run canonical Mashhad 3,200-carton shortage verification fixture
+      responses:
+        "200": { description: Verified minimum-cost solution (14,200,000 Toman vs 19,200,000 Toman baseline) }
+  /api/v1/scenarios:
+    get:
+      summary: Saved optimization scenarios and side-by-side financial/service-level comparisons
+      responses:
+        "200": { description: Scenario collection }
+  /api/v1/agent/query:
+    post:
+      summary: Execute controlled 13-step AI decision-support workflow with tool calls and RAG citations
+      responses:
+        "200": { description: Grounded response, execution trace, citations, and optional pending recommendation }
+  /api/v1/agent/traces:
+    get:
+      summary: Inspect audited AI agent execution traces and tool-call logs
+      responses:
+        "200": { description: Agent traces }
+  /api/v1/knowledge/documents:
+    get:
+      summary: List synthetic bilingual organizational SOP documents and versions
+      responses:
+        "200": { description: Knowledge documents }
+    post:
+      summary: Ingest and index a new synthetic policy document into vector store
+      responses:
+        "201": { description: Document chunked and indexed }
+  /api/v1/knowledge/search:
+    post:
+      summary: Semantic bilingual (Persian/English) RAG search with RBAC filtering
+      responses:
+        "200": { description: Ranked policy chunks with citations }
+  /api/v1/knowledge/reindex:
+    post:
+      summary: Rebuild local embeddings and vector index
+      responses:
+        "200": { description: Reindex summary }
+  /api/v1/recommendations:
+    get:
+      summary: List operational recommendations across all 8 lifecycle states
+      responses:
+        "200": { description: Recommendations list }
+    post:
+      summary: Create DRAFT or submit PENDING_APPROVAL recommendation
+      responses:
+        "201": { description: Created recommendation }
+  /api/v1/recommendations/{id}/submit:
+    post:
+      summary: Submit DRAFT recommendation to PENDING_APPROVAL
+      responses:
+        "200": { description: Updated recommendation }
+  /api/v1/recommendations/{id}/cancel:
+    post:
+      summary: Cancel DRAFT or PENDING_APPROVAL recommendation
+      responses:
+        "200": { description: Cancelled recommendation }
+  /api/v1/approvals:
+    get:
+      summary: List pending and historical manager approval records
+      responses:
+        "200": { description: Approvals queue and history }
+  /api/v1/approvals/{recommendationId}/approve:
+    post:
+      summary: Manager/Admin approval and atomic simulation transfer execution with reservation recheck
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200": { description: Approved and executed recommendation with financial impact }
+        "403": { description: Unauthorized role or self-approval attempt }
+        "409": { description: Version mismatch, duplicate execution, or insufficient transferable inventory }
+  /api/v1/approvals/{recommendationId}/reject:
+    post:
+      summary: Manager/Admin rejection with mandatory reason
+      responses:
+        "200": { description: Rejected recommendation }
+  /api/v1/audit:
+    get:
+      summary: Immutable audit trail of authentication, recommendations, approvals, transfers, and simulation actions
+      responses:
+        "200": { description: Paginated audit log records }
+  /api/v1/simulation/status:
+    get:
+      summary: Current simulated clock timestamp, active crisis state, seed, and profile
+      responses:
+        "200": { description: Simulation status }
+  /api/v1/simulation/control:
+    post:
+      summary: Start, pause, advance clock, trigger Mashhad crisis, replay incident, reset, or regenerate seed
+      responses:
+        "200": { description: Updated simulation state }
+  /api/v1/providers:
+    get:
+      summary: Active pluggable providers, health status, capabilities, sovereign network policy, and profile
+      responses:
+        "200": { description: Provider registry and health report }
+  /api/v1/providers/switch:
+    post:
+      summary: Admin runtime switch between verified local/deterministic providers (e.g. DEMO vs LOCAL-AI)
+      responses:
+        "200": { description: Updated active provider configuration }
