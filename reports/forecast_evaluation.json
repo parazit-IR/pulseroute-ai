@@ -1,0 +1,564 @@
+{
+  "action": "evaluate",
+  "is_synthetic": true,
+  "dataset_profile": "default",
+  "seed": 42,
+  "sales_history_rows": 153300,
+  "model_version": "lgbm-v1.0.1",
+  "provider": "lightgbm",
+  "trained_at": "2026-12-12T13:59:52.099036+00:00",
+  "train_rows": 105840,
+  "test_rows": 18900,
+  "metrics": {
+    "mae": 3.8903,
+    "rmse": 5.458,
+    "wape": 0.0913
+  },
+  "baseline_metrics": {
+    "mae": 7.6338,
+    "rmse": 11.2427,
+    "wape": 0.1792
+  },
+  "outperforms_baseline": true,
+  "warehouse_errors": [
+    {
+      "warehouse_code": "QOM",
+      "sample_count": 1215,
+      "mae": 2.8796,
+      "rmse": 3.8764,
+      "wape": 0.1044
+    },
+    {
+      "warehouse_code": "YZD",
+      "sample_count": 1170,
+      "mae": 2.5896,
+      "rmse": 3.3869,
+      "wape": 0.1005
+    },
+    {
+      "warehouse_code": "KRM",
+      "sample_count": 1215,
+      "mae": 2.6723,
+      "rmse": 3.6342,
+      "wape": 0.1004
+    },
+    {
+      "warehouse_code": "SMN",
+      "sample_count": 1215,
+      "mae": 2.3914,
+      "rmse": 3.1311,
+      "wape": 0.1004
+    },
+    {
+      "warehouse_code": "RSH",
+      "sample_count": 1170,
+      "mae": 2.8665,
+      "rmse": 3.9029,
+      "wape": 0.0945
+    },
+    {
+      "warehouse_code": "KRJ",
+      "sample_count": 1215,
+      "mae": 3.268,
+      "rmse": 4.3294,
+      "wape": 0.0919
+    },
+    {
+      "warehouse_code": "AHV",
+      "sample_count": 1170,
+      "mae": 3.2757,
+      "rmse": 4.3416,
+      "wape": 0.0912
+    },
+    {
+      "warehouse_code": "TBZ",
+      "sample_count": 1215,
+      "mae": 3.5579,
+      "rmse": 4.8943,
+      "wape": 0.0898
+    },
+    {
+      "warehouse_code": "SHZ",
+      "sample_count": 1215,
+      "mae": 3.3754,
+      "rmse": 4.4881,
+      "wape": 0.0895
+    },
+    {
+      "warehouse_code": "THR-DC",
+      "sample_count": 4500,
+      "mae": 5.5812,
+      "rmse": 7.5555,
+      "wape": 0.0892
+    },
+    {
+      "warehouse_code": "ISF",
+      "sample_count": 1215,
+      "mae": 3.8945,
+      "rmse": 5.2489,
+      "wape": 0.0886
+    },
+    {
+      "warehouse_code": "MSH",
+      "sample_count": 1170,
+      "mae": 4.5049,
+      "rmse": 5.9605,
+      "wape": 0.0876
+    },
+    {
+      "warehouse_code": "THR",
+      "sample_count": 1215,
+      "mae": 5.0591,
+      "rmse": 6.7425,
+      "wape": 0.087
+    }
+  ],
+  "product_errors": [
+    {
+      "product_sku": "PRD-016",
+      "sample_count": 135,
+      "mae": 2.6643,
+      "rmse": 3.3119,
+      "wape": 0.131
+    },
+    {
+      "product_sku": "PRD-057",
+      "sample_count": 135,
+      "mae": 3.1109,
+      "rmse": 4.0361,
+      "wape": 0.1175
+    },
+    {
+      "product_sku": "PRD-051",
+      "sample_count": 135,
+      "mae": 3.0332,
+      "rmse": 4.0177,
+      "wape": 0.1157
+    },
+    {
+      "product_sku": "PRD-005",
+      "sample_count": 585,
+      "mae": 2.5349,
+      "rmse": 3.417,
+      "wape": 0.114
+    },
+    {
+      "product_sku": "PRD-095",
+      "sample_count": 135,
+      "mae": 5.4386,
+      "rmse": 7.993,
+      "wape": 0.1127
+    },
+    {
+      "product_sku": "PRD-091",
+      "sample_count": 135,
+      "mae": 2.5718,
+      "rmse": 3.4376,
+      "wape": 0.1117
+    },
+    {
+      "product_sku": "PRD-094",
+      "sample_count": 135,
+      "mae": 2.5116,
+      "rmse": 3.2148,
+      "wape": 0.1116
+    },
+    {
+      "product_sku": "PRD-021",
+      "sample_count": 135,
+      "mae": 3.184,
+      "rmse": 4.047,
+      "wape": 0.1112
+    },
+    {
+      "product_sku": "PRD-019",
+      "sample_count": 135,
+      "mae": 4.5587,
+      "rmse": 6.1813,
+      "wape": 0.1111
+    },
+    {
+      "product_sku": "PRD-067",
+      "sample_count": 135,
+      "mae": 4.4128,
+      "rmse": 5.9217,
+      "wape": 0.1085
+    },
+    {
+      "product_sku": "PRD-064",
+      "sample_count": 135,
+      "mae": 5.5594,
+      "rmse": 8.2576,
+      "wape": 0.1081
+    },
+    {
+      "product_sku": "PRD-059",
+      "sample_count": 135,
+      "mae": 2.8614,
+      "rmse": 3.9703,
+      "wape": 0.1061
+    },
+    {
+      "product_sku": "PRD-099",
+      "sample_count": 135,
+      "mae": 2.541,
+      "rmse": 3.2246,
+      "wape": 0.1055
+    },
+    {
+      "product_sku": "PRD-014",
+      "sample_count": 135,
+      "mae": 3.1892,
+      "rmse": 4.0707,
+      "wape": 0.1054
+    },
+    {
+      "product_sku": "PRD-074",
+      "sample_count": 135,
+      "mae": 2.877,
+      "rmse": 3.6532,
+      "wape": 0.1032
+    },
+    {
+      "product_sku": "PRD-015",
+      "sample_count": 135,
+      "mae": 5.849,
+      "rmse": 8.0699,
+      "wape": 0.1022
+    },
+    {
+      "product_sku": "PRD-006",
+      "sample_count": 585,
+      "mae": 3.3877,
+      "rmse": 4.5946,
+      "wape": 0.1016
+    },
+    {
+      "product_sku": "PRD-028",
+      "sample_count": 135,
+      "mae": 2.2177,
+      "rmse": 2.8859,
+      "wape": 0.1015
+    },
+    {
+      "product_sku": "PRD-093",
+      "sample_count": 135,
+      "mae": 2.4704,
+      "rmse": 3.4091,
+      "wape": 0.1015
+    },
+    {
+      "product_sku": "PRD-047",
+      "sample_count": 135,
+      "mae": 4.8459,
+      "rmse": 7.4397,
+      "wape": 0.101
+    },
+    {
+      "product_sku": "PRD-055",
+      "sample_count": 135,
+      "mae": 3.652,
+      "rmse": 4.7994,
+      "wape": 0.1005
+    },
+    {
+      "product_sku": "PRD-084",
+      "sample_count": 135,
+      "mae": 5.8913,
+      "rmse": 7.8149,
+      "wape": 0.0996
+    },
+    {
+      "product_sku": "PRD-072",
+      "sample_count": 135,
+      "mae": 4.7205,
+      "rmse": 6.5605,
+      "wape": 0.0995
+    },
+    {
+      "product_sku": "PRD-012",
+      "sample_count": 585,
+      "mae": 2.5055,
+      "rmse": 3.3403,
+      "wape": 0.0994
+    },
+    {
+      "product_sku": "PRD-026",
+      "sample_count": 135,
+      "mae": 5.2221,
+      "rmse": 6.6764,
+      "wape": 0.0992
+    }
+  ],
+  "horizon_evaluations": {
+    "24h": {
+      "horizon_days": 1,
+      "train_rows": 105840,
+      "val_rows": 16800,
+      "test_rows": 18900,
+      "metrics": {
+        "mae": 3.8903,
+        "rmse": 5.458,
+        "wape": 0.0913
+      },
+      "baseline_metrics": {
+        "mae": 7.6338,
+        "rmse": 11.2427,
+        "wape": 0.1792
+      },
+      "outperforms_baseline": true,
+      "empirical_90pct_coverage": 0.8831
+    },
+    "7d": {
+      "horizon_days": 7,
+      "train_rows": 98280,
+      "val_rows": 16800,
+      "test_rows": 18900,
+      "metrics": {
+        "mae": 31.3453,
+        "rmse": 42.9049,
+        "wape": 0.1043
+      },
+      "baseline_metrics": {
+        "mae": 70.4777,
+        "rmse": 96.2009,
+        "wape": 0.2345
+      },
+      "outperforms_baseline": true,
+      "empirical_90pct_coverage": 0.8222
+    },
+    "30d": {
+      "horizon_days": 30,
+      "train_rows": 69300,
+      "val_rows": 16800,
+      "test_rows": 18900,
+      "metrics": {
+        "mae": 177.1825,
+        "rmse": 223.1988,
+        "wape": 0.1343
+      },
+      "baseline_metrics": {
+        "mae": 276.505,
+        "rmse": 381.0919,
+        "wape": 0.2095
+      },
+      "outperforms_baseline": true,
+      "empirical_90pct_coverage": 0.8994
+    }
+  },
+  "rolling_backtest_folds": [
+    {
+      "fold": 1,
+      "train_end_date": "2026-06-30",
+      "test_start_date": "2026-07-01",
+      "test_end_date": "2026-07-30",
+      "test_rows": 12600,
+      "lgbm_wape": 0.0849,
+      "baseline_wape": 0.1656,
+      "outperforms_baseline": true
+    },
+    {
+      "fold": 2,
+      "train_end_date": "2026-08-24",
+      "test_start_date": "2026-08-25",
+      "test_end_date": "2026-09-23",
+      "test_rows": 12600,
+      "lgbm_wape": 0.1039,
+      "baseline_wape": 0.1933,
+      "outperforms_baseline": true
+    },
+    {
+      "fold": 3,
+      "train_end_date": "2026-10-18",
+      "test_start_date": "2026-10-19",
+      "test_end_date": "2026-11-17",
+      "test_rows": 12600,
+      "lgbm_wape": 0.095,
+      "baseline_wape": 0.1795,
+      "outperforms_baseline": true
+    }
+  ],
+  "top_feature_importances": {
+    "product_cat": 864,
+    "lag_1": 765,
+    "price_rel_roll30": 602,
+    "sin_doy": 565,
+    "lag_7": 542,
+    "roll_mean_7": 487,
+    "lag_14": 429,
+    "day_of_week": 413,
+    "roll_mean_30": 327,
+    "roll_std_7": 278,
+    "cos_doy": 267,
+    "lag_28": 255
+  },
+  "degradation_detected": false,
+  "sample_predictions": [
+    {
+      "warehouse_code": "MSH",
+      "product_sku": "PRD-001",
+      "horizon_days": 1,
+      "horizon_label": "24h",
+      "predicted_demand_cartons": 78,
+      "lower_bound_cartons": 56,
+      "upper_bound_cartons": 99,
+      "confidence_level": 0.9
+    },
+    {
+      "warehouse_code": "SMN",
+      "product_sku": "PRD-001",
+      "horizon_days": 1,
+      "horizon_label": "24h",
+      "predicted_demand_cartons": 28,
+      "lower_bound_cartons": 20,
+      "upper_bound_cartons": 35,
+      "confidence_level": 0.9
+    },
+    {
+      "warehouse_code": "THR",
+      "product_sku": "PRD-001",
+      "horizon_days": 1,
+      "horizon_label": "24h",
+      "predicted_demand_cartons": 92,
+      "lower_bound_cartons": 65,
+      "upper_bound_cartons": 116,
+      "confidence_level": 0.9
+    },
+    {
+      "warehouse_code": "MSH",
+      "product_sku": "PRD-001",
+      "horizon_days": 7,
+      "horizon_label": "7d",
+      "predicted_demand_cartons": 503,
+      "lower_bound_cartons": 407,
+      "upper_bound_cartons": 649,
+      "confidence_level": 0.9
+    },
+    {
+      "warehouse_code": "SMN",
+      "product_sku": "PRD-001",
+      "horizon_days": 7,
+      "horizon_label": "7d",
+      "predicted_demand_cartons": 222,
+      "lower_bound_cartons": 181,
+      "upper_bound_cartons": 285,
+      "confidence_level": 0.9
+    },
+    {
+      "warehouse_code": "THR",
+      "product_sku": "PRD-001",
+      "horizon_days": 7,
+      "horizon_label": "7d",
+      "predicted_demand_cartons": 589,
+      "lower_bound_cartons": 475,
+      "upper_bound_cartons": 761,
+      "confidence_level": 0.9
+    },
+    {
+      "warehouse_code": "MSH",
+      "product_sku": "PRD-001",
+      "horizon_days": 30,
+      "horizon_label": "30d",
+      "predicted_demand_cartons": 1903,
+      "lower_bound_cartons": 1408,
+      "upper_bound_cartons": 2157,
+      "confidence_level": 0.9
+    },
+    {
+      "warehouse_code": "SMN",
+      "product_sku": "PRD-001",
+      "horizon_days": 30,
+      "horizon_label": "30d",
+      "predicted_demand_cartons": 951,
+      "lower_bound_cartons": 709,
+      "upper_bound_cartons": 1073,
+      "confidence_level": 0.9
+    },
+    {
+      "warehouse_code": "THR",
+      "product_sku": "PRD-001",
+      "horizon_days": 30,
+      "horizon_label": "30d",
+      "predicted_demand_cartons": 2258,
+      "lower_bound_cartons": 1668,
+      "upper_bound_cartons": 2561,
+      "confidence_level": 0.9
+    }
+  ],
+  "mashhad_stockout_risk_check": {
+    "warehouse_code": "MSH",
+    "product_sku": "PRD-001",
+    "projected_shortage_cartons": 3200,
+    "days_of_cover": 2.52,
+    "risk_score": 0.5575,
+    "risk_level": "HIGH",
+    "will_stockout_within_lead_time": false
+  },
+  "anomaly_detection_summary": {
+    "provider": "isolation_forest",
+    "total_shipments_checked": 140,
+    "anomalies_detected": 12,
+    "top_anomalies": [
+      {
+        "shipment_code": "SHP-0060",
+        "source_warehouse_code": "THR",
+        "destination_warehouse_code": "KRJ",
+        "product_sku": "PRD-060",
+        "anomaly_type": "COMBINED_COST_AND_DELAY",
+        "severity": "CRITICAL",
+        "anomaly_score": 1.0,
+        "cost_per_carton_toman": 3100,
+        "delay_hours": 9.3,
+        "explanation": "Corridor THR->KRJ exhibited COMBINED_COST_AND_DELAY: 3,100 Toman/carton and 9.3h transit delay."
+      },
+      {
+        "shipment_code": "SHP-0120",
+        "source_warehouse_code": "THR",
+        "destination_warehouse_code": "KRJ",
+        "product_sku": "PRD-020",
+        "anomaly_type": "COMBINED_COST_AND_DELAY",
+        "severity": "CRITICAL",
+        "anomaly_score": 0.9914,
+        "cost_per_carton_toman": 3700,
+        "delay_hours": 6.3,
+        "explanation": "Corridor THR->KRJ exhibited COMBINED_COST_AND_DELAY: 3,700 Toman/carton and 6.3h transit delay."
+      },
+      {
+        "shipment_code": "SHP-0030",
+        "source_warehouse_code": "SHZ",
+        "destination_warehouse_code": "TBZ",
+        "product_sku": "PRD-030",
+        "anomaly_type": "COMBINED_COST_AND_DELAY",
+        "severity": "CRITICAL",
+        "anomaly_score": 0.8167,
+        "cost_per_carton_toman": 26900,
+        "delay_hours": 9.7,
+        "explanation": "Corridor SHZ->TBZ exhibited COMBINED_COST_AND_DELAY: 26,900 Toman/carton and 9.7h transit delay."
+      },
+      {
+        "shipment_code": "SHP-0090",
+        "source_warehouse_code": "SHZ",
+        "destination_warehouse_code": "TBZ",
+        "product_sku": "PRD-090",
+        "anomaly_type": "COMBINED_COST_AND_DELAY",
+        "severity": "CRITICAL",
+        "anomaly_score": 0.8113,
+        "cost_per_carton_toman": 25400,
+        "delay_hours": 8.9,
+        "explanation": "Corridor SHZ->TBZ exhibited COMBINED_COST_AND_DELAY: 25,400 Toman/carton and 8.9h transit delay."
+      },
+      {
+        "shipment_code": "SHP-0075",
+        "source_warehouse_code": "SMN",
+        "destination_warehouse_code": "RSH",
+        "product_sku": "PRD-075",
+        "anomaly_type": "COMBINED_COST_AND_DELAY",
+        "severity": "CRITICAL",
+        "anomaly_score": 0.6506,
+        "cost_per_carton_toman": 11300,
+        "delay_hours": 11.1,
+        "explanation": "Corridor SMN->RSH exhibited COMBINED_COST_AND_DELAY: 11,300 Toman/carton and 11.1h transit delay."
+      }
+    ]
+  }
+}
