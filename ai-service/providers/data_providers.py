@@ -42,6 +42,7 @@ ParsianPakhshSimulator = _sim_mod.ParsianPakhshSimulator
 build_mashhad_shortage_fixture = _sim_mod.build_mashhad_shortage_fixture
 compute_corridor_metrics = _sim_mod.compute_corridor_metrics
 IRAN_HUBS = _sim_mod.IRAN_HUBS
+HUB_MAP = _sim_mod.HUB_MAP
 SYNTHETIC_BANNER = _sim_mod.SYNTHETIC_BANNER
 
 

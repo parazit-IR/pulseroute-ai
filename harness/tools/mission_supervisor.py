@@ -391,11 +391,50 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--max-retries", type=int, default=8)
     parser.add_argument("--dry-run", action="store_true", help="Reconcile, inspect quota, and print command without launching nested agy")
     parser.add_argument("--check-quota", action="store_true", help="Inspect quota via agy usage --json and update STATE.json")
+    parser.add_argument("--daemon-watchdog", action="store_true", help="Run background quota and heartbeat watchdog that auto-resumes via agy only if active session stalls or hits quota")
+    parser.add_argument("--poll-seconds", type=int, default=60, help="Watchdog poll interval in seconds")
     parser.add_argument("--simulate-error", default=None, help="Simulate an error response for recovery verification")
     args = parser.parse_args(argv)
 
     ws = Path(args.workspace).resolve()
     sup = MissionSupervisor(ws, model=args.model, max_retries=args.max_retries)
+
+    if args.daemon_watchdog:
+        sup.acquire_lock()
+        mgr = MissionStateManager(ws)
+        mgr.append_log("SUPERVISOR_WATCHDOG_STARTED", f"PID={os.getpid()} monitoring quota and mission heartbeat")
+        try:
+            while True:
+                st = mgr.read_state()
+                if st["status"] == "COMPLETED":
+                    mgr.append_log("SUPERVISOR_WATCHDOG_EXIT", "Mission COMPLETED; stopping watchdog cleanly.")
+                    return 0
+                quota = sup.inspect_quota()
+                # Check how long since STATE.json was updated by active session
+                try:
+                    last_upd = datetime.fromisoformat(st["updated_at"].replace("Z", "+00:00"))
+                    idle_s = (datetime.now(timezone.utc) - last_upd).total_seconds()
+                except Exception:
+                    idle_s = 0.0
+                if quota.get("status") == "EXHAUSTED":
+                    wait_s = compute_wait_seconds(quota.get("reset_time"), attempt=1)
+                    st["status"] = "PAUSED_QUOTA"
+                    st["usage_limit"] = quota
+                    mgr.write_state(st)
+                    mgr.append_log("SUPERVISOR_QUOTA_WAIT", f"Quota exhausted; sleeping {wait_s}s until reset_time={quota.get('reset_time')}")
+                    time.sleep(wait_s)
+                    # Release lock before delegating to full resume loop
+                    sup.release_lock()
+                    code, _ = sup.run_supervision_loop()
+                    return code
+                if idle_s > 600 and st["status"] == "IN_PROGRESS":
+                    mgr.append_log("SUPERVISOR_IDLE_RECOVERY", f"Session idle for {int(idle_s)}s; launching agy resume")
+                    sup.release_lock()
+                    code, _ = sup.run_supervision_loop()
+                    return code
+                time.sleep(max(10, args.poll_seconds))
+        finally:
+            sup.release_lock()
 
     if args.check_quota:
         quota = sup.inspect_quota()

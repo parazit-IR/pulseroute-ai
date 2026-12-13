@@ -1,0 +1,127 @@
+{
+  "evaluated_at": "2026-12-13T05:56:18.931166+00:00",
+  "is_synthetic": true,
+  "provider": "ortools",
+  "mashhad_acceptance_fixture": {
+    "verified": true,
+    "solver_status": "OPTIMAL",
+    "proven_optimal": true,
+    "solve_duration_ms": 22.722,
+    "allocations": [
+      {
+        "source_warehouse_code": "SMN",
+        "destination_warehouse_code": "MSH",
+        "product_sku": "PRD-001",
+        "quantity_cartons": 2500,
+        "vehicles_used": 3,
+        "cost_per_carton_toman": 4000,
+        "fixed_vehicle_cost_toman": 0,
+        "total_cost_toman": 10000000,
+        "distance_km": 675.0,
+        "transit_hours": 9.5
+      },
+      {
+        "source_warehouse_code": "THR",
+        "destination_warehouse_code": "MSH",
+        "product_sku": "PRD-001",
+        "quantity_cartons": 700,
+        "vehicles_used": 1,
+        "cost_per_carton_toman": 6000,
+        "fixed_vehicle_cost_toman": 0,
+        "total_cost_toman": 4200000,
+        "distance_km": 895.0,
+        "transit_hours": 11.5
+      }
+    ],
+    "total_cost_toman": 14200000,
+    "baseline_cost_toman": 19200000,
+    "cost_savings_toman": 5000000,
+    "savings_percent": 26.04,
+    "alternative_scenarios_count": 2
+  },
+  "multi_hub_fixed_and_variable_cost_case": {
+    "solver_status": "OPTIMAL",
+    "proven_optimal": true,
+    "solve_duration_ms": 5.978,
+    "total_cost_toman": 13160000,
+    "baseline_comparison": {
+      "baseline_name": "Single-Source THR-DC Baseline",
+      "baseline_cost_toman": 15180000,
+      "cost_difference_toman": 2020000,
+      "savings_percent": 13.31
+    }
+  },
+  "infeasibility_handling_case": {
+    "solver_status": "INFEASIBLE",
+    "proven_optimal": false,
+    "constraint_violations": [
+      "Total shippable stock across eligible hubs (6500 cartons) is less than required shortage (9500 cartons)."
+    ]
+  },
+  "cvrp_vehicle_routing_case": {
+    "solver_status": "FEASIBLE",
+    "proven_optimal": false,
+    "solve_duration_ms": 1203.309,
+    "ortools_total_distance_km": 467.3,
+    "ortools_total_cost_toman": 17812400,
+    "baseline_total_distance_km": 220.89,
+    "baseline_total_cost_toman": 12847509,
+    "routes": [
+      {
+        "vehicle_code": "VEH-001",
+        "loaded_cartons": 800,
+        "capacity_cartons": 1000,
+        "distance_km": 55.1,
+        "estimated_transit_hours": 1.45,
+        "cost_toman": 4042800,
+        "stops": [
+          {
+            "stop_code": "THR-WEST-RET",
+            "demand_cartons": 380,
+            "cumulative_distance_km": 17.6
+          },
+          {
+            "stop_code": "THR-NORTH-RET",
+            "demand_cartons": 420,
+            "cumulative_distance_km": 39.7
+          }
+        ]
+      },
+      {
+        "vehicle_code": "VEH-002",
+        "loaded_cartons": 840,
+        "capacity_cartons": 1000,
+        "distance_km": 116.2,
+        "estimated_transit_hours": 2.39,
+        "cost_toman": 5753600,
+        "stops": [
+          {
+            "stop_code": "KRJ-CENTER-RET",
+            "demand_cartons": 360,
+            "cumulative_distance_km": 58.1
+          },
+          {
+            "stop_code": "KRJ-EAST-RET",
+            "demand_cartons": 480,
+            "cumulative_distance_km": 66.5
+          }
+        ]
+      },
+      {
+        "vehicle_code": "VEH-003",
+        "loaded_cartons": 520,
+        "capacity_cartons": 600,
+        "distance_km": 296.0,
+        "estimated_transit_hours": 4.85,
+        "cost_toman": 8016000,
+        "stops": [
+          {
+            "stop_code": "QOM-HUB-RET",
+            "demand_cartons": 520,
+            "cumulative_distance_km": 148.0
+          }
+        ]
+      }
+    ]
+  }
+}

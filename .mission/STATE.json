@@ -1,7 +1,7 @@
 {
   "mission_id": "pulseroute-ai-v1.0",
   "version": "1.0.0",
-  "status": "IN_PROGRESS",
+  "status": "PAUSED_QUOTA",
   "current_phase": "PHASE_2",
   "active_task": "P2-T01",
   "active_task_dependencies": [
@@ -26,9 +26,9 @@
   ],
   "git": {
     "branch": "main",
-    "commit": "868a8fbc728a19049847e9a43aadc1d01307db7b",
+    "commit": "cce81332556ae1bc2e891d815fa193b794b5f02d",
     "working_tree_clean": false,
-    "untracked_count": 41,
+    "untracked_count": 4,
     "modified_count": 5
   },
   "implemented_features": [
@@ -74,11 +74,11 @@
   ],
   "next_executable_action": "ai-service/.venv/bin/pytest ai-service/tests/test_synthetic_data.py -q",
   "usage_limit": {
-    "status": "WARNING",
-    "remaining_fraction": 0.019802700728178024,
+    "status": "EXHAUSTED",
+    "remaining_fraction": 0.0,
     "reset_time": "2026-12-15T13:18:23Z",
-    "last_checked_at": "2026-12-13T05:50:16.303794+00:00"
+    "last_checked_at": "2026-12-13T05:59:27.487969+00:00"
   },
   "conversation_id": "602f3b5a-7ac2-4958-b189-8581cf19f1cc",
-  "updated_at": "2026-12-13T05:51:29.496119+00:00"
+  "updated_at": "2026-12-13T05:59:39.349873+00:00"
 }
