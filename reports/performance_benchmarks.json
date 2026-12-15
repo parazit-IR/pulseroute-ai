@@ -1,0 +1,87 @@
+{
+  "measured_at": "2026-12-15T14:23:57.013649+00:00",
+  "environment": {
+    "cpu_count": 12,
+    "load_avg_1m_5m_15m": [
+      0.28,
+      0.59,
+      0.74
+    ],
+    "memory_total_mb": 15733,
+    "memory_used_mb": 12125,
+    "memory_available_mb": 3608
+  },
+  "targets": {
+    "dashboard_api_p95_ms_target": 500,
+    "ortools_cpsat_p95_ms_target": 1500,
+    "rag_search_p95_ms_target": 800
+  },
+  "benchmarks": [
+    {
+      "operation": "GET /api/v1/dashboard/summary",
+      "iterations": 25,
+      "errors": 0,
+      "throughput_rps": 74.47,
+      "mean_ms": 13.43,
+      "p50_ms": 13.68,
+      "p95_ms": 17.42,
+      "p99_ms": 21.16,
+      "max_ms": 21.16
+    },
+    {
+      "operation": "GET /api/v1/inventory (paginated)",
+      "iterations": 25,
+      "errors": 0,
+      "throughput_rps": 122.66,
+      "mean_ms": 8.15,
+      "p50_ms": 8.14,
+      "p95_ms": 10.47,
+      "p99_ms": 10.99,
+      "max_ms": 10.99
+    },
+    {
+      "operation": "GET /api/v1/forecasts (LightGBM predictions)",
+      "iterations": 20,
+      "errors": 0,
+      "throughput_rps": 214.71,
+      "mean_ms": 4.66,
+      "p50_ms": 4.65,
+      "p95_ms": 5.38,
+      "p99_ms": 5.47,
+      "max_ms": 5.47
+    },
+    {
+      "operation": "POST /api/v1/optimization/mashhad-fixture (OR-Tools CP-SAT)",
+      "iterations": 20,
+      "errors": 0,
+      "throughput_rps": 59.85,
+      "mean_ms": 16.71,
+      "p50_ms": 15.61,
+      "p95_ms": 27.16,
+      "p99_ms": 31.39,
+      "max_ms": 31.39
+    },
+    {
+      "operation": "POST /api/v1/optimization/routes (OR-Tools VRP)",
+      "iterations": 10,
+      "errors": 0,
+      "throughput_rps": 393.18,
+      "mean_ms": 2.54,
+      "p50_ms": 2.58,
+      "p95_ms": 2.8,
+      "p99_ms": 2.8,
+      "max_ms": 2.8
+    },
+    {
+      "operation": "POST /api/v1/knowledge/search (Bilingual RAG retrieval)",
+      "iterations": 15,
+      "errors": 0,
+      "throughput_rps": 181.42,
+      "mean_ms": 5.51,
+      "p50_ms": 5.35,
+      "p95_ms": 6.7,
+      "p99_ms": 6.79,
+      "max_ms": 6.79
+    }
+  ]
+}

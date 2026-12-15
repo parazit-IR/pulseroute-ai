@@ -1,0 +1,69 @@
+{
+  "workflow": "release-validation",
+  "status": "PASSED",
+  "executed_at": "2026-12-15T14:29:12.655539+00:00",
+  "output": {
+    "schemas_valid": {
+      "STATE.json": true,
+      "BACKLOG.json": true,
+      "CHECKPOINT.json": true
+    },
+    "security": {
+      "timestamp": "2026-12-15T14:29:12.643557+00:00",
+      "scanned_files": 371,
+      "critical_count": 0,
+      "high_count": 0,
+      "sovereign_default_ok": true,
+      "passed": true,
+      "findings": []
+    },
+    "services": {
+      "backend": {
+        "healthy": true,
+        "status_code": 200,
+        "latency_ms": 6,
+        "detail": "{\"status\":\"UP\",\"components\":{\"db\":{\"status\":\"UP\",\"details\":{\"database\":\"PostgreSQL\",\"validationQuery\":\"isValid()\"}},\"diskSpace\":{\"status\":\"UP\",\"details\":{\"total\":490577010688,\"free\":338165530624,\"thre"
+      },
+      "ai_service": {
+        "healthy": true,
+        "status_code": 200,
+        "latency_ms": 1,
+        "detail": "{\"status\":\"UP\",\"profile\":\"DEMO\",\"allow_external_network\":false,\"providers\":{\"forecast\":\"lightgbm\",\"anomaly\":\"isolation_forest\",\"optimization\":\"ortools\",\"llm\":\"mock\",\"llm_model\":\"deterministic-grounded"
+      },
+      "frontend": {
+        "healthy": true,
+        "status_code": 200,
+        "latency_ms": 1,
+        "detail": "<!doctype html>\n<html lang=\"fa\" dir=\"rtl\">\n  <head>\n    <script type=\"module\">import { injectIntoGlobalHook } from \"/@react-refresh\";\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () => {};\nwind"
+      },
+      "postgres": {
+        "healthy": true,
+        "latency_ms": 0,
+        "detail": "TCP 127.0.0.1:5432 reachable"
+      },
+      "redis": {
+        "healthy": true,
+        "latency_ms": 0,
+        "detail": "TCP 127.0.0.1:6379 reachable"
+      },
+      "ollama": {
+        "healthy": true,
+        "status_code": 200,
+        "latency_ms": 2,
+        "detail": "{\"models\":[{\"name\":\"qwen2.5:7b\",\"model\":\"qwen2.5:7b\",\"modified_at\":\"2026-11-11T16:50:42.726096788+03:30\",\"size\":4683087332,\"digest\":\"845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e\",\""
+      },
+      "prometheus": {
+        "healthy": false,
+        "status_code": null,
+        "latency_ms": 0,
+        "detail": "<urlopen error [Errno 111] Connection refused>"
+      },
+      "grafana": {
+        "healthy": false,
+        "status_code": null,
+        "latency_ms": 0,
+        "detail": "<urlopen error [Errno 111] Connection refused>"
+      }
+    }
+  }
+}

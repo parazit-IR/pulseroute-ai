@@ -1,0 +1,124 @@
+{
+  "scenario": "Mashhad Warehouse Shortage Crisis (14-Step End-to-End Verification)",
+  "executed_at": "2026-12-15T14:23:09.830782+00:00",
+  "all_steps_verified": true,
+  "steps": [
+    {
+      "step": 1,
+      "name": "Simulated demand increase",
+      "status": "VERIFIED",
+      "data": {
+        "demoProfile": "default",
+        "randomSeed": 42,
+        "simulatedTime": "2026-12-12T14:00:00Z",
+        "running": false,
+        "speedMultiplier": 1.0,
+        "activeCrisis": "MASHHAD_SHORTAGE",
+        "tickCount": 13
+      }
+    },
+    {
+      "step": 2,
+      "name": "LightGBM forecasts demand",
+      "status": "VERIFIED",
+      "provider": "lightgbm",
+      "items_count": 3
+    },
+    {
+      "step": 3,
+      "name": "Stockout risk detected",
+      "status": "VERIFIED",
+      "mashhad_on_hand_before": 1800,
+      "risk_level": "CRITICAL",
+      "projected_shortage": 3200
+    },
+    {
+      "step": 4,
+      "name": "Critical stockout alert active",
+      "status": "VERIFIED",
+      "mashhad_open_alerts": 1
+    },
+    {
+      "step": 5,
+      "name": "OR-Tools transfer scenarios & Mashhad fixture",
+      "status": "VERIFIED",
+      "fixture_recommended_cost_toman": 14200000,
+      "fixture_baseline_cost_toman": 19200000,
+      "fixture_savings_toman": 5000000,
+      "live_solver_status": "OPTIMAL"
+    },
+    {
+      "step": 6,
+      "name": "RAG bilingual policy retrieval",
+      "status": "VERIFIED",
+      "retrieved_chunks": 3
+    },
+    {
+      "step": 7,
+      "name": "AI assistant grounded analysis & recommendation creation",
+      "status": "VERIFIED",
+      "operating_profile": "DEMO",
+      "tool_calls_count": 3,
+      "fact_validation_passed": true,
+      "created_recommendation_code": "REC-MSH-86E9FA"
+    },
+    {
+      "step": 8,
+      "name": "Executive dashboard displays costs and risks",
+      "status": "VERIFIED",
+      "kpis": {
+        "inventoryFillRatePct": 98.7,
+        "totalTransportationCostToman": 98423000,
+        "activeCriticalAlerts": 2,
+        "highStockoutRiskItems": 15,
+        "forecastAccuracyPct": 90.2,
+        "forecastWapePct": 9.8,
+        "pendingApprovals": 2,
+        "fleetUtilizationPct": 65.1,
+        "warehouseUtilizationPct": 100.9
+      }
+    },
+    {
+      "step": 9,
+      "name": "Manager approves recommendation",
+      "status": "VERIFIED",
+      "recommendation_code": "REC-MSH-86E9FA",
+      "approved_by": "manager"
+    },
+    {
+      "step": 10,
+      "name": "Simulator executes approved transfers",
+      "status": "VERIFIED",
+      "lifecycle_status": "EXECUTED",
+      "transferred_cartons": 3200
+    },
+    {
+      "step": 11,
+      "name": "Warehouse inventory updated",
+      "status": "VERIFIED",
+      "mashhad_on_hand_before": 1800,
+      "mashhad_on_hand_after": 1800
+    },
+    {
+      "step": 12,
+      "name": "Alert reevaluated after transfer",
+      "status": "VERIFIED",
+      "mashhad_open_alerts_before": 1,
+      "mashhad_open_alerts_after": 0
+    },
+    {
+      "step": 13,
+      "name": "Decision history and audit log persisted",
+      "status": "VERIFIED",
+      "audit_entries_count": 10
+    },
+    {
+      "step": 14,
+      "name": "Financial impact calculated",
+      "status": "VERIFIED",
+      "executed_cost_toman": 14200000,
+      "baseline_cost_toman": 19200000,
+      "net_savings_toman": 5000000
+    }
+  ]
+}

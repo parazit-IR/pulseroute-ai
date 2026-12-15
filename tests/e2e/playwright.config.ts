@@ -3,6 +3,7 @@ import fs from 'node:fs';
 
 const chromeCandidates = [
   process.env.CHROME_EXECUTABLE_PATH,
+  '/usr/bin/google-chrome',
   '/opt/google/chrome/google-chrome',
   '/usr/bin/google-chrome-stable',
   '/usr/bin/chromium',
