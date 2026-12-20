@@ -3,9 +3,7 @@
     "argv": [
       "/home/jalalkamali/.nvm/versions/node/v22.23.4/bin/node",
       "/home/jalalkamali/projects/pulseroute-ai/tests/e2e/node_modules/.bin/playwright",
-      "test",
-      "--config",
-      "tests/e2e/playwright.config.ts"
+      "test"
     ],
     "configFile": "/home/jalalkamali/projects/pulseroute-ai/tests/e2e/playwright.config.ts",
     "rootDir": "/home/jalalkamali/projects/pulseroute-ai/tests/e2e/specs",
@@ -135,12 +133,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 18173,
+                      "duration": 16835,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-15T14:25:34.703Z",
+                      "startTime": "2026-12-20T08:15:13.614Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -152,6 +150,40 @@
               "file": "pulseroute.spec.ts",
               "line": 7,
               "column": 3
+            },
+            {
+              "title": "RAG-to-Policy Enforcement UI flows: Knowledge Policy Engine, OR-Tools Enforcement, Invalidated Approval & Dashboard Banner",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5467,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-20T08:15:30.555Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "daf7fa8f0d75edd989a7-231b372dcaf8cc64c3b3",
+              "file": "pulseroute.spec.ts",
+              "line": 59,
+              "column": 3
             }
           ]
         }
@@ -160,9 +192,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-15T14:25:34.399Z",
-    "duration": 18734.795000000002,
-    "expected": 1,
+    "startTime": "2026-12-20T08:15:13.232Z",
+    "duration": 22849.529000000002,
+    "expected": 2,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

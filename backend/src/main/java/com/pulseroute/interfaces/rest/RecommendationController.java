@@ -31,6 +31,11 @@ public class RecommendationController {
         return service.submitRecommendation(id);
     }
 
+    @PostMapping("/{id}/reserve")
+    public Map<String, Object> reserve(@PathVariable Long id) {
+        return service.reserveRecommendation(id);
+    }
+
     @PostMapping("/{id}/cancel")
     public Map<String, Object> cancel(
             @PathVariable Long id,

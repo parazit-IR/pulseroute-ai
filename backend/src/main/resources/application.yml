@@ -75,3 +75,6 @@ pulseroute:
     jwt-secret: ${APP_SECURITY_JWT_SECRET:pulseroute-local-sovereign-demo-jwt-signing-key-2026-min-256-bits}
     jwt-expiration-seconds: ${APP_SECURITY_JWT_EXPIRATION_SECONDS:28800}
     cors-allowed-origins: ${APP_CORS_ORIGINS:http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173}
+  policy:
+    demo-embargo-active: ${APP_POLICY_DEMO_EMBARGO_ACTIVE:true}
+    fail-closed: ${APP_POLICY_FAIL_CLOSED:true}

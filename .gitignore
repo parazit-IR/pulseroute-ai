@@ -73,3 +73,7 @@ Thumbs.db
 logs/
 *.log
 tmp/
+
+# Release Archives (preserved on disk, not tracked in Git)
+pulseroute-ai-*.zip
+pulseroute-ai-*.zip.sha256

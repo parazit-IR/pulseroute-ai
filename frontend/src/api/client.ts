@@ -24,6 +24,7 @@ import type {
   LoginRequest,
   LoginResponse,
   OrderDto,
+  OrganizationalPolicyDto,
   PaginatedResponse,
   ProductDto,
   ProvidersReportDto,
@@ -51,6 +52,7 @@ export class ApiClientError extends Error {
   public readonly code: string;
   public readonly correlationId?: string;
   public readonly details?: string[];
+  public readonly rawPayload?: Record<string, unknown>;
 
   constructor(
     status: number,
@@ -58,6 +60,7 @@ export class ApiClientError extends Error {
     message: string,
     correlationId?: string,
     details?: string[],
+    rawPayload?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'ApiClientError';
@@ -65,6 +68,7 @@ export class ApiClientError extends Error {
     this.code = code;
     this.correlationId = correlationId;
     this.details = details;
+    this.rawPayload = rawPayload;
   }
 }
 
@@ -118,10 +122,12 @@ async function apiRequest<T>(path: string, options: RequestOptions = {}): Promis
     let message = `Request failed (${response.status})`;
     let respCorrelationId = response.headers.get('X-Correlation-ID') || correlationId;
     let details: string[] | undefined;
+    let rawPayload: Record<string, unknown> | undefined;
 
     try {
       const errBody = await response.json();
       if (errBody && typeof errBody === 'object') {
+        rawPayload = errBody as Record<string, unknown>;
         code = errBody.code || errBody.error || code;
         message = errBody.message || errBody.detail || message;
         respCorrelationId = errBody.correlationId || respCorrelationId;
@@ -131,7 +137,14 @@ async function apiRequest<T>(path: string, options: RequestOptions = {}): Promis
       // Ignore JSON parse errors on non-JSON error responses
     }
 
-    throw new ApiClientError(response.status, code, message, respCorrelationId, details);
+    throw new ApiClientError(
+      response.status,
+      code,
+      message,
+      respCorrelationId,
+      details,
+      rawPayload,
+    );
   }
 
   if (response.status === 204) {
@@ -361,6 +374,78 @@ export const api = {
       body: {},
     }),
 
+  // 11b. Organizational Policy Engine
+  getPolicies: async (params?: {
+    status?: string;
+    policyType?: string;
+    warehouseCode?: string;
+    sourceDocumentCode?: string;
+  }) => {
+    const res = await apiRequest<unknown>(`/api/v1/policies${buildQuery(params ?? {})}`);
+    return normalizeList<OrganizationalPolicyDto>(res);
+  },
+
+  getActivePolicies: async () => {
+    const res = await apiRequest<unknown>('/api/v1/policies/active');
+    return normalizeList<OrganizationalPolicyDto>(res);
+  },
+
+  getPolicy: (policyCode: string) =>
+    apiRequest<OrganizationalPolicyDto>(`/api/v1/policies/${encodeURIComponent(policyCode)}`),
+
+  extractPolicies: async (docCode: string) => {
+    const res = await apiRequest<unknown>('/api/v1/policies/extract', {
+      method: 'POST',
+      body: { docCode },
+    });
+    if (Array.isArray(res)) {
+      return res as OrganizationalPolicyDto[];
+    }
+    if (res && typeof res === 'object') {
+      const rec = res as Record<string, unknown>;
+      if (Array.isArray(rec.extractedPolicies)) {
+        return rec.extractedPolicies as OrganizationalPolicyDto[];
+      }
+      if (Array.isArray(rec.policies)) {
+        return rec.policies as OrganizationalPolicyDto[];
+      }
+      if (Array.isArray(rec.items)) {
+        return rec.items as OrganizationalPolicyDto[];
+      }
+      if (typeof rec.policyCode === 'string') {
+        return [res as OrganizationalPolicyDto];
+      }
+    }
+    return [];
+  },
+
+  approvePolicy: (policyCode: string, comment?: string) =>
+    apiRequest<OrganizationalPolicyDto>(
+      `/api/v1/policies/${encodeURIComponent(policyCode)}/approve`,
+      {
+        method: 'POST',
+        body: { comment: comment ?? '' },
+      },
+    ),
+
+  activatePolicy: (policyCode: string, comment?: string) =>
+    apiRequest<OrganizationalPolicyDto>(
+      `/api/v1/policies/${encodeURIComponent(policyCode)}/activate`,
+      {
+        method: 'POST',
+        body: { comment: comment ?? '' },
+      },
+    ),
+
+  deactivatePolicy: (policyCode: string, reason?: string) =>
+    apiRequest<OrganizationalPolicyDto>(
+      `/api/v1/policies/${encodeURIComponent(policyCode)}/deactivate`,
+      {
+        method: 'POST',
+        body: { reason: reason ?? '' },
+      },
+    ),
+
   // 12. Recommendations & Approvals
   getRecommendations: async (params?: { status?: string }) => {
     const res = await apiRequest<unknown>(`/api/v1/recommendations${buildQuery(params ?? {})}`);
@@ -382,6 +467,12 @@ export const api = {
   cancelRecommendation: (id: number | string) =>
     apiRequest<RecommendationDto>(
       `/api/v1/recommendations/${encodeURIComponent(String(id))}/cancel`,
+      { method: 'POST', body: {} },
+    ),
+
+  reserveRecommendation: (id: number | string) =>
+    apiRequest<RecommendationDto>(
+      `/api/v1/recommendations/${encodeURIComponent(String(id))}/reserve`,
       { method: 'POST', body: {} },
     ),
 

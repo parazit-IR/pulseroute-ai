@@ -34,6 +34,47 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.FORBIDDEN, ex.getErrorCode(), ex.getMessage());
     }
 
+    @ExceptionHandler(PolicyViolationException.class)
+    public ResponseEntity<Map<String, Object>> handlePolicyViolation(PolicyViolationException ex) {
+        String corrId = CorrelationIdHolder.getOrGenerate();
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("code", ex.getErrorCode());
+        body.put("warehouseCode", ex.getWarehouseCode());
+        body.put("policyId", ex.getPolicyId());
+        body.put("policyVersion", ex.getPolicyVersion());
+        body.put("sourceDocumentCode", ex.getSourceDocumentCode());
+        body.put("message", ex.getMessage());
+        body.put("messageFa", ex.getMessageFa());
+        body.put("correlationId", corrId);
+        body.put("timestamp", Instant.now().toString());
+        body.put("details", List.of(ex.getMessage()));
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(CorrelationIdHolder.HEADER_NAME, corrId);
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).headers(headers).body(body);
+    }
+
+    @ExceptionHandler(PolicyConflictException.class)
+    public ResponseEntity<Map<String, Object>> handlePolicyConflict(PolicyConflictException ex) {
+        String corrId = CorrelationIdHolder.getOrGenerate();
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("code", ex.getErrorCode());
+        body.put("message", ex.getMessage());
+        body.put("conflicts", ex.getConflicts());
+        body.put("correlationId", corrId);
+        body.put("timestamp", Instant.now().toString());
+        body.put("details", List.of(ex.getMessage()));
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(CorrelationIdHolder.HEADER_NAME, corrId);
+        return ResponseEntity.status(HttpStatus.CONFLICT).headers(headers).body(body);
+    }
+
+    @ExceptionHandler(PolicyRepositoryUnavailableException.class)
+    public ResponseEntity<Map<String, Object>> handlePolicyUnavailable(PolicyRepositoryUnavailableException ex) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, ex.getErrorCode(), ex.getMessage());
+    }
+
     @ExceptionHandler({
             ConflictOperationException.class,
             InvalidStateTransitionException.class,

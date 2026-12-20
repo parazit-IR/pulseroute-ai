@@ -1,6 +1,6 @@
 {
   "scenario": "Mashhad Warehouse Shortage Crisis (14-Step End-to-End Verification)",
-  "executed_at": "2026-12-15T14:23:09.830782+00:00",
+  "executed_at": "2026-12-15T14:48:37.272568+00:00",
   "all_steps_verified": true,
   "steps": [
     {
@@ -14,7 +14,7 @@
         "running": false,
         "speedMultiplier": 1.0,
         "activeCrisis": "MASHHAD_SHORTAGE",
-        "tickCount": 13
+        "tickCount": 14
       }
     },
     {
@@ -60,7 +60,7 @@
       "operating_profile": "DEMO",
       "tool_calls_count": 3,
       "fact_validation_passed": true,
-      "created_recommendation_code": "REC-MSH-86E9FA"
+      "created_recommendation_code": "REC-MSH-FE9CAC"
     },
     {
       "step": 8,
@@ -68,21 +68,21 @@
       "status": "VERIFIED",
       "kpis": {
         "inventoryFillRatePct": 98.7,
-        "totalTransportationCostToman": 98423000,
+        "totalTransportationCostToman": 131823000,
         "activeCriticalAlerts": 2,
         "highStockoutRiskItems": 15,
         "forecastAccuracyPct": 90.2,
         "forecastWapePct": 9.8,
-        "pendingApprovals": 2,
+        "pendingApprovals": 4,
         "fleetUtilizationPct": 65.1,
-        "warehouseUtilizationPct": 100.9
+        "warehouseUtilizationPct": 100.8
       }
     },
     {
       "step": 9,
       "name": "Manager approves recommendation",
       "status": "VERIFIED",
-      "recommendation_code": "REC-MSH-86E9FA",
+      "recommendation_code": "REC-MSH-FE9CAC",
       "approved_by": "manager"
     },
     {
@@ -110,7 +110,7 @@
       "step": 13,
       "name": "Decision history and audit log persisted",
       "status": "VERIFIED",
-      "audit_entries_count": 10
+      "audit_entries_count": 50
     },
     {
       "step": 14,

@@ -9,6 +9,88 @@ export type OperatingProfile = 'DEMO' | 'LOCAL-AI' | 'TEST';
 
 export type RiskLevel = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'WARNING' | 'LOW';
 
+export type PolicyStatus = 'DRAFT' | 'APPROVED' | 'ACTIVE' | 'INACTIVE';
+
+export type PolicyPriority = 'MANDATORY' | 'ADVISORY';
+
+export type FeasibilityStatus = 'FEASIBLE' | 'PARTIAL_FULFILLMENT' | 'INFEASIBLE';
+
+export interface PolicyVersionDto {
+  version: number;
+  policyVersion?: number;
+  status?: PolicyStatus | string;
+  changedBy?: string;
+  createdBy?: string;
+  approvedBy?: string | null;
+  activatedBy?: string | null;
+  changeReason?: string | null;
+  comment?: string | null;
+  rawRuleText?: string;
+  sourceTextFa?: string;
+  sourceTextEn?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface OrganizationalPolicyDto {
+  id?: number;
+  policyCode: string;
+  policyType: string;
+  scope: string;
+  priority: PolicyPriority | string;
+  status: PolicyStatus | string;
+  policyVersion: number;
+  warehouseCodes: string[];
+  productSkus?: string[];
+  sourceDocumentCode?: string;
+  sourceDocumentVersion?: string;
+  titleEn?: string;
+  titleFa?: string;
+  ruleTextFa?: string;
+  ruleTextEn?: string;
+  rawText?: string;
+  descriptionFa?: string;
+  descriptionEn?: string;
+  effectiveFrom?: string | null;
+  effectiveUntil?: string | null;
+  createdBy?: string | null;
+  approvedBy?: string | null;
+  approvedAt?: string | null;
+  activatedBy?: string | null;
+  activatedAt?: string | null;
+  deactivatedBy?: string | null;
+  deactivatedAt?: string | null;
+  deactivationReason?: string | null;
+  confidence?: number;
+  versions?: PolicyVersionDto[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AppliedPolicyRefDto {
+  policyCode: string;
+  policyVersion: number;
+  policyType?: string;
+  priority?: PolicyPriority | string;
+  scope?: string;
+  sourceDocumentCode?: string;
+  warehouseCodes?: string[];
+  effect?: string;
+  descriptionFa?: string;
+  descriptionEn?: string;
+}
+
+export interface BlockedWarehouseDetailDto {
+  warehouseCode: string;
+  warehouseNameEn?: string;
+  warehouseNameFa?: string;
+  policyCode: string;
+  policyVersion?: number;
+  sourceDocumentCode?: string;
+  reasonEn?: string;
+  reasonFa?: string;
+}
+
 export type RecommendationStatus =
   | 'DRAFT'
   | 'PENDING_APPROVAL'
@@ -353,6 +435,15 @@ export interface ScenarioDto {
   averageTransitHours?: number;
   serviceLevelPct?: number;
   allocations: AllocationDto[];
+  feasibilityStatus?: FeasibilityStatus;
+  blockedWarehouses?: string[];
+  blockedWarehousesDetails?: BlockedWarehouseDetailDto[];
+  permittedAlternativeWarehouses?: string[];
+  appliedPolicies?: AppliedPolicyRefDto[];
+  fulfilledCartons?: number;
+  unfulfilledShortageCartons?: number;
+  explanationEn?: string;
+  explanationFa?: string;
   createdAt?: string;
 }
 
@@ -369,16 +460,25 @@ export interface RedistributeResponse {
   solverStatus: string;
   provenOptimal: boolean;
   solveDurationMs: number;
-  recommendedScenario: ScenarioDto;
+  recommendedScenario?: ScenarioDto | null;
   alternativeScenarios: ScenarioDto[];
-  baselineComparison: {
+  baselineComparison?: {
     baselineName: string;
     baselineCostToman: number;
     costDifferenceToman: number;
     savingsPercent: number;
-  };
+  } | null;
   constraintViolations: string[];
   createdRecommendationCode?: string;
+  feasibilityStatus?: FeasibilityStatus;
+  blockedWarehouses?: string[];
+  blockedWarehousesDetails?: BlockedWarehouseDetailDto[];
+  permittedAlternativeWarehouses?: string[];
+  appliedPolicies?: AppliedPolicyRefDto[];
+  fulfilledCartons?: number;
+  unfulfilledShortageCartons?: number;
+  explanationEn?: string;
+  explanationFa?: string;
 }
 
 export interface VrpRouteStopDto {
@@ -454,6 +554,10 @@ export interface AgentQueryResponse {
   citations: PolicyCitationDto[];
   factValidationPassed: boolean;
   createdRecommendationCode?: string | null;
+  feasibilityStatus?: FeasibilityStatus | string;
+  blockedWarehouses?: string[];
+  appliedPolicies?: AppliedPolicyRefDto[];
+  unfulfilledShortageCartons?: number;
 }
 
 export interface AgentTraceDto {
@@ -485,14 +589,18 @@ export interface KnowledgeDocDto {
   category?: string;
   language?: string;
   version: string;
+  docVersion?: string;
   synthetic: boolean;
-  allowedRoles?: string[];
+  allowedRoles?: string[] | string;
   chunkCount?: number;
+  rawContent?: string;
   content?: string;
   contentFa?: string;
   contentEn?: string;
+  indexedAt?: string;
   updatedAt?: string;
   createdAt?: string;
+  extractedPolicies?: OrganizationalPolicyDto[];
 }
 
 export interface IngestKnowledgeDocRequest {
@@ -559,6 +667,12 @@ export interface RecommendationDto {
   rejectionReason?: string | null;
   version: number;
   createdAt: string;
+  policyEpochAtCreation?: number;
+  appliedPoliciesJson?: string;
+  policyInvalidated?: boolean;
+  policyInvalidationReason?: string;
+  unfulfilledShortageCartons?: number;
+  feasibilityStatus?: FeasibilityStatus | string;
 }
 
 export interface CreateRecommendationRequest {

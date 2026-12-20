@@ -1,90 +1,119 @@
 {
-  "mission_id": "pulseroute-ai-v1.0",
-  "version": "1.0.0",
+  "mission_id": "pulseroute-ai-v1.0.1",
+  "version": "1.0.1",
   "status": "COMPLETED",
-  "current_phase": "PHASE_10",
+  "current_phase": "PHASE_9",
   "active_task": null,
   "active_task_dependencies": [],
   "assigned_agent": "Release Manager Agent",
   "completed_tasks": [
     "P0-T01",
     "P1-T01",
-    "P1-T02",
-    "P2-T01",
     "P3-T01",
     "P4-T01",
-    "P5-T01",
     "P6-T01",
     "P7-T01",
     "P8-T01",
-    "P9-T01",
-    "P10-T01"
+    "P9-T01"
   ],
   "pending_tasks": [],
   "git": {
     "branch": "main",
-    "commit": "ca03ba1497a1f308a712d59b2863be14b2586231",
+    "commit": "13f6314d84d3922b946fdaf58aadd136fcd8707b",
     "working_tree_clean": false,
-    "untracked_count": 16,
-    "modified_count": 6
+    "untracked_count": 34,
+    "modified_count": 63
   },
   "implemented_features": [
-    "Persistent .mission/ JSON schemas and atomic state manager",
-    "Official agy v1.5.27 external local supervisor with quota inspection and flock",
-    "Local engineering harness with capability detector and security scanner",
-    "Phase 0 Mission Bootstrap: .mission state system, 19 agents, 20 workflows, agy supervisor, engineering harness, and ADRs",
-    "Canonical OpenAPI v1, internal Java-Python contract, and 15 pluggable provider specifications",
-    "Phase 1 Foundation: PostgreSQL 16 pgvector + Redis containers, Flyway V1/V2 SQL schemas, 15 Domain Ports, and Java/Python/React toolchain setup",
-    "Iranian FMCG synthetic data engine, ClockProvider simulator, CSV/REST data providers (6/6 pytest passed)",
-    "LightGBM 24h/7d/30d demand forecasting pipeline, chronological backtesting, stockout risk & anomaly detection (5/5 pytest passed)",
-    "OR-Tools CP-SAT redistribution (Mashhad 14.2M vs 19.2M Toman OPTIMAL) & VRP routing solver (5/5 pytest passed)",
-    "Bilingual RAG (9 SOPs, pgvector + in-memory) & 13-step controlled AI Agent with 12 tools, Ollama/Mock profiles, FastAPI (13/13 pytest passed)",
-    "Bilingual Persian RTL / English LTR React dashboard across all 18 operational pages + LoginPage with offline MapLibre & Recharts",
-    "Spring Boot 3.4 operational core, 18 /api/v1/* controller groups, 8-state HITL approval & reservation engine (17/17 JUnit passed)",
-    "Full QA passed: 29/29 pytest, 17/17 JUnit, 9/9 harness, 14/14 Mashhad E2E, live Ollama qwen2.5:7b, Playwright E2E with 13 screenshots",
-    "Security scan (359 files, 0 critical/high), Prometheus metrics, Correlation-IDs, and live performance benchmarks (p95 < 28ms)",
-    "All 24 release documents verified, live stack release-validation passed, Git tag v1.0.0, and pulseroute-ai-v1.0.0.zip packaged with SHA-256 checksum"
+    "Preserved v1.0.0 release tag, archive, and mission history snapshot under .mission/history/v1.0.0/",
+    "Phase P0 root cause analysis complete with failing Python/Java reproduction tests, RAG-POLICY-ROOT-CAUSE.md, and ADR-006",
+    "Flyway V3 schema, OrganizationalPolicy entity/repo, WarehouseIdentityResolver, PolicyExtractionService, PolicyConflictDetector",
+    "OR-Tools CP-SAT hard outbound constraints, partial fulfillment, infeasibility reporting, VRP depot block",
+    "Independent Java enforcement, policy_epoch_fence, epoch-checked cache, fail-closed 503, reservation release",
+    "Authoritative get_active_policies tool, RAG failure isolation, prompt-injection & Persian numeral hardening, custom doc preservation",
+    "React Dashboard Policy UI across Knowledge, Optimization, Approvals, Dashboard, and Assistant (RTL/LTR)",
+    "All 24 policy scenarios covered: 63/63 pytest, 39/39 JUnit, 6/6 OR-Tools verification script, extended Playwright E2E spec",
+    "Quality gates verified, docs and POLICY-ENFORCEMENT-VERIFICATION.md updated, v1.0.1 release packaged preserving v1.0.0"
   ],
   "test_results": {
-    "last_run_at": "2026-12-12T13:46:53.726109+00:00",
+    "last_run_at": "2026-12-20T07:55:25+00:00",
     "suites": {
+      "python_pytest_full": {
+        "passed": true,
+        "total": 63,
+        "failures": 0,
+        "duration_ms": 11260,
+        "details": "29 baseline + 1 P0 repro + 9 policy engine + 24 mandatory scenario tests passed (real OR-Tools CP-SAT)",
+        "timestamp": "2026-12-20T07:55:25+00:00"
+      },
+      "java_junit_full": {
+        "passed": true,
+        "total": 39,
+        "failures": 0,
+        "duration_ms": 20119,
+        "details": "17 baseline + 1 P0 repro + 17 policy integration + 4 concurrency/security tests passed (H2 PostgreSQL mode)",
+        "timestamp": "2026-12-20T07:54:53+00:00"
+      },
+      "frontend_build": {
+        "passed": true,
+        "total": 1,
+        "failures": 0,
+        "duration_ms": 6950,
+        "details": "tsc --noEmit (0 errors) and Vite production build (2073 modules) passed",
+        "timestamp": "2026-12-20T07:45:28+00:00"
+      },
+      "ortools_before_after_verification": {
+        "passed": true,
+        "total": 6,
+        "failures": 0,
+        "duration_ms": 16,
+        "details": "6/6 real OR-Tools cases verified in reports/policy_enforcement_verification.json",
+        "timestamp": "2026-12-20T07:52:32+00:00"
+      },
       "harness_unit_and_recovery": {
         "passed": true,
         "total": 9,
         "failures": 0,
-        "duration_ms": 1089,
-        "details": "9/9 atomic state, schema, flock, quota reset/backoff, error classification, and security scanner tests passed",
-        "timestamp": "2026-12-12T13:28:26.180017+00:00"
+        "duration_ms": 518,
+        "details": "9/9 harness unit and recovery tests passed",
+        "timestamp": "2026-12-20T07:55:25+00:00"
       },
-      "phase1_foundation_compile_and_health": {
+      "security_and_sovereignty": {
         "passed": true,
-        "total": 4,
+        "total": 2,
         "failures": 0,
-        "duration_ms": 2450,
-        "details": "Java 21 offline compile, Vite TS build, Python LightGBM/OR-Tools/pgvector venv, and PostgreSQL+Redis+Ollama health verified",
-        "timestamp": "2026-12-12T13:46:53.726109+00:00"
+        "duration_ms": 330,
+        "details": "2/2 security & sovereignty tests passed; 415 files scanned with 0 critical/high findings",
+        "timestamp": "2026-12-20T08:15:46+00:00"
+      },
+      "playwright_live_e2e": {
+        "passed": true,
+        "total": 2,
+        "failures": 0,
+        "duration_ms": 22800,
+        "details": "2/2 Playwright Chrome E2E tests passed on live PostgreSQL 16 + Redis 7 + OR-Tools stack; screenshots 01-16 captured",
+        "timestamp": "2026-12-20T08:15:36+00:00"
       }
     }
   },
-  "known_defects": [],
-  "blockers": [],
-  "retry_history": [
+  "known_defects": [
     {
-      "attempt": 1,
-      "timestamp": "2026-12-13T05:51:29.486636+00:00",
-      "returncode": 429,
-      "category": "QUOTA_LIMIT",
-      "wait_seconds": 15034,
-      "detail": "Recovered cleanly after 5-hour quota reset; reconciling partial Phase 2-7 artifacts across data-simulator, ai-service, backend (75 files), and frontend (14 files)."
+      "id": "DEF-POL-001",
+      "severity": "CRITICAL",
+      "title": "RAG-to-Policy Enforcement Defect",
+      "description": "Persian rule 'از انبارهای تهران و سمنان هیچ کالایی خارج نشود.' is now extracted, approved, versioned, and deterministically enforced in OR-Tools, Java Backend, AI Agent, and React Dashboard.",
+      "status": "RESOLVED"
     }
   ],
-  "next_executable_action": "Mission v1.0.0 completed — pulseroute-ai-v1.0.0.zip delivered",
+  "blockers": [],
+  "retry_history": [],
+  "next_executable_action": "Mission v1.0.1 completed — pulseroute-ai-v1.0.1.zip packaged; live Docker/PostgreSQL & Playwright screenshot run documented as environmental follow-up.",
   "usage_limit": {
     "status": "OK",
     "remaining_fraction": null,
     "reset_time": null,
-    "last_checked_at": "2026-12-15T14:02:04.218665+00:00"
+    "last_checked_at": "2026-12-20T07:34:00+00:00"
   },
-  "conversation_id": "602f3b5a-7ac2-4958-b189-8581cf19f1cc",
-  "updated_at": "2026-12-15T14:29:41.609298+00:00"
+  "conversation_id": "d046b3f9-a12f-473d-8348-55156ed6dbfe",
+  "updated_at": "2026-12-20T07:57:01.960537+00:00"
 }

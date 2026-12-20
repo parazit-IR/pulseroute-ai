@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Ban,
   Bot,
   CheckCircle2,
   CheckSquare,
@@ -13,7 +14,7 @@ import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import type { RecommendationDto } from '../types/api';
-import { ErrorBanner, LoadingState, StatusBadge } from '../components/ui/Badges';
+import { ErrorBanner, FeasibilityBadge, LoadingState, StatusBadge } from '../components/ui/Badges';
 import { EmptyState, PageHeader } from '../components/ui/PagePrimitives';
 
 export function ApprovalsPage() {
@@ -169,8 +170,36 @@ export function ApprovalsPage() {
                 {pending.map((rec) => (
                   <div
                     key={rec.id}
-                    className="rounded-2xl border border-amber-500/30 bg-slate-900/85 p-5 space-y-4"
+                    className={`rounded-2xl border bg-slate-900/85 p-5 space-y-4 ${
+                      rec.policyInvalidated ? 'border-rose-500/55 bg-rose-950/15' : 'border-amber-500/30'
+                    }`}
                   >
+                    {rec.policyInvalidated && (
+                      <div
+                        role="alert"
+                        data-testid="policy-invalidated-banner"
+                        className="rounded-xl border border-rose-500/50 bg-rose-950/45 p-3.5 text-xs text-rose-100 space-y-1.5"
+                      >
+                        <div className="flex flex-wrap items-center gap-2 font-bold text-rose-200">
+                          <Ban className="h-4 w-4 text-rose-400 shrink-0" />
+                          <span className="inline-flex items-center rounded-md border border-rose-500/50 bg-rose-500/25 px-2 py-0.5 text-[11px] font-bold text-rose-100">
+                            {t.policy.invalidatedBadge}
+                          </span>
+                          <span>
+                            {bi(
+                              'اجرای این پیشنهاد به دلیل تغییر قوانین سازمانی مسدود شده است.',
+                              'Execution of this recommendation is blocked due to an organizational policy update.',
+                            )}
+                          </span>
+                        </div>
+                        {rec.policyInvalidationReason && (
+                          <p className="text-rose-200/90 leading-relaxed">
+                            {rec.policyInvalidationReason}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -178,6 +207,15 @@ export function ApprovalsPage() {
                             {rec.recommendationCode}
                           </span>
                           <StatusBadge status={rec.status} />
+                          {rec.policyInvalidated && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/50 bg-rose-500/20 px-2.5 py-0.5 text-[10px] font-bold text-rose-200">
+                              <Ban className="h-3 w-3" />
+                              {t.policy.invalidatedBadge}
+                            </span>
+                          )}
+                          {rec.feasibilityStatus && (
+                            <FeasibilityBadge status={rec.feasibilityStatus} />
+                          )}
                           {rec.createdByAi && (
                             <span className="inline-flex items-center gap-1 rounded-full border border-indigo-500/40 bg-indigo-500/15 px-2 py-0.5 text-[10px] font-semibold text-indigo-200">
                               <Bot className="h-3 w-3" />
@@ -188,6 +226,12 @@ export function ApprovalsPage() {
                         <p className="text-xs text-slate-300 leading-relaxed">
                           {bi(rec.rationaleFa, rec.rationaleEn)}
                         </p>
+                        {(rec.unfulfilledShortageCartons ?? 0) > 0 && (
+                          <p className="text-[11px] font-semibold text-rose-300">
+                            {t.policy.remainingShortage}:{' '}
+                            {fmtCartons(rec.unfulfilledShortageCartons)}
+                          </p>
+                        )}
                       </div>
 
                       <div className="text-end text-xs">
@@ -260,7 +304,7 @@ export function ApprovalsPage() {
                       />
                       <button
                         type="button"
-                        disabled={!canApprove || approveMutation.isPending}
+                        disabled={!canApprove || approveMutation.isPending || rec.policyInvalidated === true}
                         onClick={() =>
                           approveMutation.mutate({ rec, comment: comments[rec.id] || '' })
                         }

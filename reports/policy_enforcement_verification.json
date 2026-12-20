@@ -1,0 +1,288 @@
+{
+  "generated_at": "2026-12-20T07:52:32.343719+00:00",
+  "solver": "ortools_cp_sat",
+  "is_synthetic": true,
+  "overall_passed": true,
+  "total_cases": 6,
+  "passed_cases": 6,
+  "cases": [
+    {
+      "case_id": "case_01_unrestricted_baseline",
+      "title": "Unrestricted Mashhad baseline (SMN=2500, THR=700, 14.2M Toman)",
+      "passed": true,
+      "checks": {
+        "solver_optimal": true,
+        "feasible": true,
+        "smn_2500": true,
+        "thr_700": true,
+        "total_cost_14_2m": true,
+        "baseline_19_2m": true,
+        "savings_5m": true
+      },
+      "solver_status": "OPTIMAL",
+      "feasibility_status": "FEASIBLE",
+      "proven_optimal": true,
+      "solve_duration_ms": 5.071,
+      "allocations_by_warehouse": {
+        "SMN": 2500,
+        "THR": 700
+      },
+      "total_cost_toman": 14200000,
+      "baseline_cost_toman": 19200000,
+      "cost_savings_toman": 5000000,
+      "fulfilled_cartons": 3200,
+      "unfulfilled_shortage_cartons": 0,
+      "blocked_warehouses": [],
+      "permitted_alternative_warehouses": [
+        "SMN",
+        "THR"
+      ],
+      "applied_policies": [],
+      "explanation_en": "Redistribution plan for PRD-001 at MSH (required: 3,200 cartons, status: FEASIBLE): No warehouses blocked by active mandatory policy. Fulfilled: 3,200 cartons; remaining unfulfilled shortage: 0 cartons.",
+      "explanation_fa": "برنامه بازتوزیع برای کالای PRD-001 در انبار MSH (کسری مورد نیاز: 3,200 کارتن، وضعیت: FEASIBLE): هیچ انباری توسط سیاست سازمانی فعال مسدود نشده است. مقدار تأمین‌شده: 3,200 کارتن؛ کسری باقی‌مانده: 0 کارتن."
+    },
+    {
+      "case_id": "case_02_tehran_only_blocked",
+      "title": "Tehran-only blocked (THR=0, SMN=2500, unfulfilled=700)",
+      "passed": true,
+      "checks": {
+        "partial_status": true,
+        "thr_zero": true,
+        "smn_2500": true,
+        "unfulfilled_700": true
+      },
+      "solver_status": "PARTIAL",
+      "feasibility_status": "PARTIAL_FULFILLMENT",
+      "proven_optimal": false,
+      "solve_duration_ms": 2.409,
+      "allocations_by_warehouse": {
+        "SMN": 2500
+      },
+      "total_cost_toman": 10000000,
+      "baseline_cost_toman": 10000000,
+      "cost_savings_toman": 0,
+      "fulfilled_cartons": 2500,
+      "unfulfilled_shortage_cartons": 700,
+      "blocked_warehouses": [
+        "THR",
+        "THR-DC"
+      ],
+      "permitted_alternative_warehouses": [
+        "SMN"
+      ],
+      "applied_policies": [
+        {
+          "policy_code": "POL-EMB-THR",
+          "policy_version": 1,
+          "source_document_code": "POL-EMB-THR",
+          "policy_type": "WAREHOUSE_OUTBOUND_BLOCK",
+          "action": "DENY",
+          "priority": "MANDATORY",
+          "scope": "ALL_OUTBOUND_GOODS",
+          "warehouse_codes": [
+            "THR",
+            "THR-DC"
+          ]
+        }
+      ],
+      "explanation_en": "Redistribution plan for PRD-001 at MSH (required: 3,200 cartons, status: PARTIAL_FULFILLMENT): Excluded blocked warehouse(s) [THR, THR-DC] under active mandatory policy [POL-EMB-THR]. Permitted alternative warehouse(s): [SMN]. Fulfilled: 2,500 cartons; remaining unfulfilled shortage: 700 cartons.",
+      "explanation_fa": "به دلیل فعال بودن قانون سازمانی ممنوعیت خروج کالا، انبارهای [THR، THR-DC] طبق سیاست‌های [POL-EMB-THR] از تخصیص خروجی برای تأمین PRD-001 در انبار MSH حذف شدند. انبارهای جایگزین مجاز: [SMN]. وضعیت امکان‌پذیری: PARTIAL_FULFILLMENT. مقدار تأمین‌شده: 2,500 کارتن از 3,200 کارتن؛ کسری تأمین‌نشده: 700 کارتن."
+    },
+    {
+      "case_id": "case_03_semnan_only_blocked",
+      "title": "Semnan-only blocked (SMN=0, THR=3200, FEASIBLE)",
+      "passed": true,
+      "checks": {
+        "solver_optimal": true,
+        "feasible": true,
+        "smn_zero": true,
+        "thr_3200": true,
+        "unfulfilled_zero": true
+      },
+      "solver_status": "OPTIMAL",
+      "feasibility_status": "FEASIBLE",
+      "proven_optimal": true,
+      "solve_duration_ms": 2.407,
+      "allocations_by_warehouse": {
+        "THR": 3200
+      },
+      "total_cost_toman": 19200000,
+      "baseline_cost_toman": 19200000,
+      "cost_savings_toman": 0,
+      "fulfilled_cartons": 3200,
+      "unfulfilled_shortage_cartons": 0,
+      "blocked_warehouses": [
+        "SMN"
+      ],
+      "permitted_alternative_warehouses": [
+        "THR"
+      ],
+      "applied_policies": [
+        {
+          "policy_code": "POL-EMB-SMN",
+          "policy_version": 1,
+          "source_document_code": "POL-EMB-SMN",
+          "policy_type": "WAREHOUSE_OUTBOUND_BLOCK",
+          "action": "DENY",
+          "priority": "MANDATORY",
+          "scope": "ALL_OUTBOUND_GOODS",
+          "warehouse_codes": [
+            "SMN"
+          ]
+        }
+      ],
+      "explanation_en": "Redistribution plan for PRD-001 at MSH (required: 3,200 cartons, status: FEASIBLE): Excluded blocked warehouse(s) [SMN] under active mandatory policy [POL-EMB-SMN]. Permitted alternative warehouse(s): [THR]. Fulfilled: 3,200 cartons; remaining unfulfilled shortage: 0 cartons.",
+      "explanation_fa": "به دلیل فعال بودن قانون سازمانی ممنوعیت خروج کالا، انبارهای [SMN] طبق سیاست‌های [POL-EMB-SMN] از تخصیص خروجی برای تأمین PRD-001 در انبار MSH حذف شدند. انبارهای جایگزین مجاز: [THR]. وضعیت امکان‌پذیری: FEASIBLE. مقدار تأمین‌شده: 3,200 کارتن از 3,200 کارتن؛ کسری تأمین‌نشده: 0 کارتن."
+    },
+    {
+      "case_id": "case_04_both_blocked_canonical",
+      "title": "Both Tehran & Semnan blocked on canonical 2-source fixture (INFEASIBLE, unfulfilled=3200)",
+      "passed": true,
+      "checks": {
+        "solver_infeasible": true,
+        "feasibility_infeasible": true,
+        "no_recommended_scenario": true,
+        "smn_zero": true,
+        "thr_zero": true,
+        "unfulfilled_3200": true
+      },
+      "solver_status": "INFEASIBLE",
+      "feasibility_status": "INFEASIBLE",
+      "proven_optimal": false,
+      "solve_duration_ms": 0.03,
+      "allocations_by_warehouse": {},
+      "total_cost_toman": 0,
+      "baseline_cost_toman": null,
+      "cost_savings_toman": null,
+      "fulfilled_cartons": 0,
+      "unfulfilled_shortage_cartons": 3200,
+      "blocked_warehouses": [
+        "SMN",
+        "THR",
+        "THR-DC"
+      ],
+      "permitted_alternative_warehouses": [],
+      "applied_policies": [
+        {
+          "policy_code": "POL-EMB-010",
+          "policy_version": 1,
+          "source_document_code": "POL-EMB-010",
+          "policy_type": "WAREHOUSE_OUTBOUND_BLOCK",
+          "action": "DENY",
+          "priority": "MANDATORY",
+          "scope": "ALL_OUTBOUND_GOODS",
+          "warehouse_codes": [
+            "SMN",
+            "THR",
+            "THR-DC"
+          ]
+        }
+      ],
+      "explanation_en": "Redistribution plan for PRD-001 at MSH (required: 3,200 cartons, status: INFEASIBLE): Excluded blocked warehouse(s) [SMN, THR, THR-DC] under active mandatory policy [POL-EMB-010]. Permitted alternative warehouse(s): [none]. Fulfilled: 0 cartons; remaining unfulfilled shortage: 3,200 cartons.",
+      "explanation_fa": "به دلیل فعال بودن قانون سازمانی ممنوعیت خروج کالا، انبارهای [SMN، THR، THR-DC] طبق سیاست‌های [POL-EMB-010] از تخصیص خروجی برای تأمین PRD-001 در انبار MSH حذف شدند. انبارهای جایگزین مجاز: [هیچ انبار مجازی]. وضعیت امکان‌پذیری: INFEASIBLE. مقدار تأمین‌شده: 0 کارتن از 3,200 کارتن؛ کسری تأمین‌نشده: 3,200 کارتن."
+    },
+    {
+      "case_id": "case_05_both_blocked_full_alternative",
+      "title": "Both blocked with permitted alternative (YZD=4000 transferable -> YZD=3200, FEASIBLE)",
+      "passed": true,
+      "checks": {
+        "solver_optimal": true,
+        "feasible": true,
+        "smn_zero": true,
+        "thr_zero": true,
+        "yzd_3200": true,
+        "unfulfilled_zero": true
+      },
+      "solver_status": "OPTIMAL",
+      "feasibility_status": "FEASIBLE",
+      "proven_optimal": true,
+      "solve_duration_ms": 2.987,
+      "allocations_by_warehouse": {
+        "YZD": 3200
+      },
+      "total_cost_toman": 22400000,
+      "baseline_cost_toman": 22400000,
+      "cost_savings_toman": 0,
+      "fulfilled_cartons": 3200,
+      "unfulfilled_shortage_cartons": 0,
+      "blocked_warehouses": [
+        "SMN",
+        "THR",
+        "THR-DC"
+      ],
+      "permitted_alternative_warehouses": [
+        "YZD"
+      ],
+      "applied_policies": [
+        {
+          "policy_code": "POL-EMB-010",
+          "policy_version": 1,
+          "source_document_code": "POL-EMB-010",
+          "policy_type": "WAREHOUSE_OUTBOUND_BLOCK",
+          "action": "DENY",
+          "priority": "MANDATORY",
+          "scope": "ALL_OUTBOUND_GOODS",
+          "warehouse_codes": [
+            "SMN",
+            "THR",
+            "THR-DC"
+          ]
+        }
+      ],
+      "explanation_en": "Redistribution plan for PRD-001 at MSH (required: 3,200 cartons, status: FEASIBLE): Excluded blocked warehouse(s) [SMN, THR, THR-DC] under active mandatory policy [POL-EMB-010]. Permitted alternative warehouse(s): [YZD]. Fulfilled: 3,200 cartons; remaining unfulfilled shortage: 0 cartons.",
+      "explanation_fa": "به دلیل فعال بودن قانون سازمانی ممنوعیت خروج کالا، انبارهای [SMN، THR، THR-DC] طبق سیاست‌های [POL-EMB-010] از تخصیص خروجی برای تأمین PRD-001 در انبار MSH حذف شدند. انبارهای جایگزین مجاز: [YZD]. وضعیت امکان‌پذیری: FEASIBLE. مقدار تأمین‌شده: 3,200 کارتن از 3,200 کارتن؛ کسری تأمین‌نشده: 0 کارتن."
+    },
+    {
+      "case_id": "case_06_both_blocked_partial_alternative",
+      "title": "Both blocked with partial alternative (YZD=1500 transferable -> YZD=1500, unfulfilled=1700)",
+      "passed": true,
+      "checks": {
+        "solver_partial": true,
+        "partial_fulfillment": true,
+        "smn_zero": true,
+        "thr_zero": true,
+        "yzd_1500": true,
+        "fulfilled_1500": true,
+        "unfulfilled_1700": true
+      },
+      "solver_status": "PARTIAL",
+      "feasibility_status": "PARTIAL_FULFILLMENT",
+      "proven_optimal": false,
+      "solve_duration_ms": 3.021,
+      "allocations_by_warehouse": {
+        "YZD": 1500
+      },
+      "total_cost_toman": 10500000,
+      "baseline_cost_toman": 10500000,
+      "cost_savings_toman": 0,
+      "fulfilled_cartons": 1500,
+      "unfulfilled_shortage_cartons": 1700,
+      "blocked_warehouses": [
+        "SMN",
+        "THR",
+        "THR-DC"
+      ],
+      "permitted_alternative_warehouses": [
+        "YZD"
+      ],
+      "applied_policies": [
+        {
+          "policy_code": "POL-EMB-010",
+          "policy_version": 1,
+          "source_document_code": "POL-EMB-010",
+          "policy_type": "WAREHOUSE_OUTBOUND_BLOCK",
+          "action": "DENY",
+          "priority": "MANDATORY",
+          "scope": "ALL_OUTBOUND_GOODS",
+          "warehouse_codes": [
+            "SMN",
+            "THR",
+            "THR-DC"
+          ]
+        }
+      ],
+      "explanation_en": "Redistribution plan for PRD-001 at MSH (required: 3,200 cartons, status: PARTIAL_FULFILLMENT): Excluded blocked warehouse(s) [SMN, THR, THR-DC] under active mandatory policy [POL-EMB-010]. Permitted alternative warehouse(s): [YZD]. Fulfilled: 1,500 cartons; remaining unfulfilled shortage: 1,700 cartons.",
+      "explanation_fa": "به دلیل فعال بودن قانون سازمانی ممنوعیت خروج کالا، انبارهای [SMN، THR، THR-DC] طبق سیاست‌های [POL-EMB-010] از تخصیص خروجی برای تأمین PRD-001 در انبار MSH حذف شدند. انبارهای جایگزین مجاز: [YZD]. وضعیت امکان‌پذیری: PARTIAL_FULFILLMENT. مقدار تأمین‌شده: 1,500 کارتن از 3,200 کارتن؛ کسری تأمین‌نشده: 1,700 کارتن."
+    }
+  ]
+}

@@ -10,6 +10,7 @@ import {
   CheckSquare,
   GitCompare,
   RefreshCw,
+  ShieldAlert,
   TrendingUp,
   Truck,
   Warehouse,
@@ -45,6 +46,12 @@ export function DashboardPage() {
     refetchInterval: 30_000,
   });
 
+  const activePoliciesQuery = useQuery({
+    queryKey: ['active-policies'],
+    queryFn: api.getActivePolicies,
+    refetchInterval: 30_000,
+  });
+
   if (summaryQuery.isLoading) {
     return <LoadingState />;
   }
@@ -55,6 +62,14 @@ export function DashboardPage() {
 
   const data = summaryQuery.data;
   const kpis = data.kpis;
+
+  const mandatoryWarehousePolicies = (activePoliciesQuery.data || []).filter(
+    (p) =>
+      (p.status || '').toUpperCase() === 'ACTIVE' &&
+      (p.priority || '').toUpperCase() === 'MANDATORY' &&
+      Array.isArray(p.warehouseCodes) &&
+      p.warehouseCodes.length > 0,
+  );
 
   const invDemandChartData = (data.inventoryVsDemandSeries || []).map((pt) => ({
     name: bi(pt.labelFa, pt.label),
@@ -117,6 +132,59 @@ export function DashboardPage() {
         }
       />
 
+      {/* Dynamic Active Mandatory Policy Restrictions Banner */}
+      {mandatoryWarehousePolicies.length > 0 && (
+        <div
+          role="alert"
+          data-testid="active-policy-warning-banner"
+          className="rounded-2xl border border-amber-500/45 bg-amber-950/25 p-4 flex flex-wrap items-center justify-between gap-4"
+        >
+          <div className="flex items-start gap-3">
+            <div className="rounded-xl bg-amber-500/20 p-2 text-amber-400">
+              <ShieldAlert className="h-5 w-5" />
+            </div>
+            <div className="space-y-1.5">
+              <div className="text-sm font-bold text-amber-200">
+                {bi(
+                  'محدودیت‌های اجباری فعال قوانین سازمانی بر انبارها',
+                  'Active Mandatory Organizational Warehouse Restrictions',
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2 text-xs">
+                {mandatoryWarehousePolicies.map((pol) => (
+                  <div
+                    key={pol.policyCode}
+                    className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-amber-500/35 bg-slate-950/70 px-2.5 py-1 text-amber-100"
+                  >
+                    <span className="font-mono font-bold text-cyan-300">{pol.policyCode}</span>
+                    <span className="text-slate-400">v{pol.policyVersion ?? 1}</span>
+                    <span className="text-slate-500">—</span>
+                    <span className="text-slate-300">
+                      {bi('انبارهای مشمول:', 'Warehouses:')}
+                    </span>
+                    {pol.warehouseCodes.map((wh) => (
+                      <span
+                        key={wh}
+                        className="rounded border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-200"
+                      >
+                        {wh}
+                      </span>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <Link
+            to="/knowledge"
+            className="inline-flex items-center gap-1 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-100 hover:bg-amber-500/25 transition"
+          >
+            <span>{bi('مدیریت قوانین', 'View Policies')}</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      )}
+
       {/* Active Crisis Banner */}
       {data.activeCrisis && (
         <div className="rounded-2xl border border-rose-500/40 bg-rose-950/25 p-4 flex flex-wrap items-center justify-between gap-4">
@@ -130,8 +198,8 @@ export function DashboardPage() {
               </div>
               <p className="text-xs text-rose-300/85 mt-0.5">
                 {bi(
-                  'توصیه فوری: اجرای حل‌کننده OR-Tools برای تأمین کمبود ۳٬۲۰۰ کارتن مشهد از سمنان و تهران و ثبت جهت تأیید مدیر.',
-                  'Recommended action: Run OR-Tools redistribution solver for the 3,200-carton Mashhad shortage and submit for manager HITL approval.',
+                  'توصیه فوری: اجرای حل‌کننده OR-Tools برای بررسی تأمین کمبود ۳٬۲۰۰ کارتن مشهد از انبارهای مجاز مطابق قوانین سازمانی فعال و ثبت نتیجه جهت بررسی مدیر.',
+                  'Recommended action: Run the OR-Tools redistribution solver for the 3,200-carton Mashhad shortage using only permitted hubs under active organizational policies, then submit for manager HITL review.',
                 )}
               </p>
             </div>

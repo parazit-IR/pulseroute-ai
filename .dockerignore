@@ -1,0 +1,15 @@
+.git
+.mission
+.env
+*.zip
+*.sha256
+**/node_modules
+**/.venv
+**/venv
+**/__pycache__
+**/.pytest_cache
+backend/target
+frontend/dist
+reports/screenshots
+tests/e2e/test-results
+tests/e2e/playwright-report

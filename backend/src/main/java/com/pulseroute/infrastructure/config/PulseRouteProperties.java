@@ -17,6 +17,7 @@ public class PulseRouteProperties {
     private Simulation simulation = new Simulation();
     private Providers providers = new Providers();
     private Security security = new Security();
+    private PolicyProperties policy = new PolicyProperties();
 
     public String getProfile() {
         return profile;
@@ -72,6 +73,35 @@ public class PulseRouteProperties {
 
     public void setSecurity(Security security) {
         this.security = security;
+    }
+
+    public PolicyProperties getPolicy() {
+        return policy;
+    }
+
+    public void setPolicy(PolicyProperties policy) {
+        this.policy = policy;
+    }
+
+    public static class PolicyProperties {
+        private boolean demoEmbargoActive = true;
+        private boolean failClosed = true;
+
+        public boolean isDemoEmbargoActive() {
+            return demoEmbargoActive;
+        }
+
+        public void setDemoEmbargoActive(boolean demoEmbargoActive) {
+            this.demoEmbargoActive = demoEmbargoActive;
+        }
+
+        public boolean isFailClosed() {
+            return failClosed;
+        }
+
+        public void setFailClosed(boolean failClosed) {
+            this.failClosed = failClosed;
+        }
     }
 
     public static class Simulation {

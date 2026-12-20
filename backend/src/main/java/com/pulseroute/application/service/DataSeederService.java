@@ -42,6 +42,11 @@ public class DataSeederService {
     private final KnowledgeDocumentRepository knowledgeDocumentRepository;
     private final SimulationStateRepository simulationStateRepository;
     private final AuditLogRepository auditLogRepository;
+    private final OrganizationalPolicyRepository organizationalPolicyRepository;
+    private final OrganizationalPolicyVersionRepository organizationalPolicyVersionRepository;
+    private final PolicyEpochFenceRepository policyEpochFenceRepository;
+    private final OrganizationalPolicyService organizationalPolicyService;
+    private final PolicyCacheService policyCacheService;
     private final PasswordEncoder passwordEncoder;
     private final PulseRouteProperties properties;
 
@@ -65,6 +70,11 @@ public class DataSeederService {
             KnowledgeDocumentRepository knowledgeDocumentRepository,
             SimulationStateRepository simulationStateRepository,
             AuditLogRepository auditLogRepository,
+            OrganizationalPolicyRepository organizationalPolicyRepository,
+            OrganizationalPolicyVersionRepository organizationalPolicyVersionRepository,
+            PolicyEpochFenceRepository policyEpochFenceRepository,
+            OrganizationalPolicyService organizationalPolicyService,
+            PolicyCacheService policyCacheService,
             PasswordEncoder passwordEncoder,
             PulseRouteProperties properties
     ) {
@@ -87,6 +97,11 @@ public class DataSeederService {
         this.knowledgeDocumentRepository = knowledgeDocumentRepository;
         this.simulationStateRepository = simulationStateRepository;
         this.auditLogRepository = auditLogRepository;
+        this.organizationalPolicyRepository = organizationalPolicyRepository;
+        this.organizationalPolicyVersionRepository = organizationalPolicyVersionRepository;
+        this.policyEpochFenceRepository = policyEpochFenceRepository;
+        this.organizationalPolicyService = organizationalPolicyService;
+        this.policyCacheService = policyCacheService;
         this.passwordEncoder = passwordEncoder;
         this.properties = properties;
     }
@@ -100,8 +115,9 @@ public class DataSeederService {
     @Transactional
     public void seedIfEmpty(int seed) {
         if (warehouseRepository.count() > 0 && appUserRepository.count() > 0) {
-            log.info("PulseRoute operational database already seeded ({} warehouses, {} users); skipping startup seed.",
+            log.info("PulseRoute operational database already seeded ({} warehouses, {} users); verifying policy engine initialization.",
                     warehouseRepository.count(), appUserRepository.count());
+            ensureDemoEmbargoPolicyInitialized();
             return;
         }
         seedAll(seed);
@@ -125,6 +141,9 @@ public class DataSeederService {
         productCategoryRepository.deleteAllInBatch();
         warehouseRepository.deleteAllInBatch();
         knowledgeDocumentRepository.deleteAllInBatch();
+        organizationalPolicyVersionRepository.deleteAllInBatch();
+        organizationalPolicyRepository.deleteAllInBatch();
+        policyCacheService.evict();
         simulationStateRepository.deleteAllInBatch();
         seedAll(seed);
     }
@@ -190,6 +209,7 @@ public class DataSeederService {
         seedKnowledgeDocuments(simTime);
         seedSimulationState(seed, simTime);
         seedInitialScenarioAndRecommendation(simTime);
+        seedPolicyEpochAndInitialEmbargo(simTime);
 
         auditLogRepository.save(new AuditLog(
                 "corr-seed-init",
@@ -676,7 +696,14 @@ public class DataSeederService {
                         "OPERATIONS", "bilingual", "1.0",
                         "ADMIN,LOGISTICS_MANAGER,WAREHOUSE_OPERATOR,ANALYST,AUDITOR", true,
                         "SOP POL-YLD-009: During Yalda and Nowruz peaks, Mashhad and Shiraz hubs experience 35-60% demand surges in cooking oil, rice, and tea. Pre-position surplus stock in Semnan and Qom staging hubs.",
-                        4, simTime)
+                        4, simTime),
+                new KnowledgeDocument("POL-EMB-010",
+                        "Tehran and Semnan Outbound Embargo",
+                        "ممنوعیت خروج کالا از انبارهای تهران و سمنان",
+                        "POLICY", "fa", "1.0",
+                        "ADMIN,LOGISTICS_MANAGER,WAREHOUSE_OPERATOR,ANALYST,AUDITOR", true,
+                        "از انبارهای تهران و سمنان هیچ کالایی خارج نشود.",
+                        1, simTime)
         );
         knowledgeDocumentRepository.saveAll(docs);
     }
@@ -775,5 +802,73 @@ public class DataSeederService {
         rec.setCreatedAt(simTime.minus(45, ChronoUnit.MINUTES));
         rec.setUpdatedAt(simTime.minus(45, ChronoUnit.MINUTES));
         recommendationRepository.save(rec);
+    }
+
+    private void ensureDemoEmbargoPolicyInitialized() {
+        Instant now = Instant.now();
+        if (policyEpochFenceRepository.findById(PolicyEnforcementService.EPOCH_FENCE_ID).isEmpty()) {
+            policyEpochFenceRepository.saveAndFlush(
+                    new PolicyEpochFence(PolicyEnforcementService.EPOCH_FENCE_ID, 1L, now)
+            );
+        }
+
+        if (knowledgeDocumentRepository.findByDocCode("POL-EMB-010").isEmpty()) {
+            knowledgeDocumentRepository.saveAndFlush(new KnowledgeDocument(
+                    "POL-EMB-010",
+                    "Tehran and Semnan Outbound Embargo",
+                    "ممنوعیت خروج کالا از انبارهای تهران و سمنان",
+                    "POLICY", "fa", "1.0",
+                    "ADMIN,LOGISTICS_MANAGER,WAREHOUSE_OPERATOR,ANALYST,AUDITOR", true,
+                    "از انبارهای تهران و سمنان هیچ کالایی خارج نشود.",
+                    1, now
+            ));
+            log.info("Inserted missing POL-EMB-010 knowledge document for v1.0.1 upgrade.");
+        }
+
+        List<OrganizationalPolicy> existing = organizationalPolicyRepository
+                .findBySourceDocumentCodeOrderByPolicyCodeAsc("POL-EMB-010");
+        if (existing.isEmpty()) {
+            organizationalPolicyService.extractFromDocument("POL-EMB-010");
+            existing = organizationalPolicyRepository
+                    .findBySourceDocumentCodeOrderByPolicyCodeAsc("POL-EMB-010");
+            log.info("Extracted {} candidate policy record(s) from POL-EMB-010.", existing.size());
+        }
+
+        if (properties.getPolicy().isDemoEmbargoActive()) {
+            for (OrganizationalPolicy policy : existing) {
+                if ("DRAFT".equalsIgnoreCase(policy.getStatus())) {
+                    organizationalPolicyService.activateSeededPolicyAsSystem(
+                            policy.getPolicyCode(),
+                            "admin",
+                            "Controlled demo initialization of POL-EMB-010 mandatory embargo"
+                    );
+                    log.info("Activated seeded policy {} traceably as admin for controlled demo profile.",
+                            policy.getPolicyCode());
+                }
+            }
+        }
+    }
+
+    private void seedPolicyEpochAndInitialEmbargo(Instant simTime) {
+        if (policyEpochFenceRepository.findById(PolicyEnforcementService.EPOCH_FENCE_ID).isEmpty()) {
+            policyEpochFenceRepository.saveAndFlush(
+                    new PolicyEpochFence(PolicyEnforcementService.EPOCH_FENCE_ID, 1L, simTime)
+            );
+        } else {
+            PolicyEpochFence fence = policyEpochFenceRepository.findById(PolicyEnforcementService.EPOCH_FENCE_ID).orElseThrow();
+            fence.setPolicyEpoch(1L);
+            fence.setUpdatedAt(simTime);
+            policyEpochFenceRepository.saveAndFlush(fence);
+        }
+
+        List<Map<String, Object>> extracted = organizationalPolicyService.extractFromDocument("POL-EMB-010");
+        if (properties.getPolicy().isDemoEmbargoActive() && !extracted.isEmpty()) {
+            String policyCode = String.valueOf(extracted.get(0).get("policyCode"));
+            organizationalPolicyService.activateSeededPolicyAsSystem(
+                    policyCode,
+                    "admin",
+                    "Controlled demo initialization of POL-EMB-010 mandatory embargo"
+            );
+        }
     }
 }

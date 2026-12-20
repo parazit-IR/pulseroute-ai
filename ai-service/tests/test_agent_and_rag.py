@@ -94,7 +94,11 @@ def test_twelve_typed_tools_and_rbac():
     registry = OperationalToolRegistry(simulator=sim, rag_service=rag)
 
     assert len(TWELVE_TYPED_TOOL_NAMES) == 12
-    assert registry.list_tool_names() == TWELVE_TYPED_TOOL_NAMES
+    tool_names = registry.list_tool_names()
+    assert len(tool_names) == 13
+    assert set(TWELVE_TYPED_TOOL_NAMES).issubset(set(tool_names))
+    assert "get_active_policies" in tool_names
+    assert registry.is_authorized("get_active_policies", "WAREHOUSE_OPERATOR") is True
 
     # Verify RBAC blocks WAREHOUSE_OPERATOR from running optimization or anomaly detection
     assert registry.is_authorized("get_inventory", "WAREHOUSE_OPERATOR") is True

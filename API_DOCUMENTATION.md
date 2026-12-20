@@ -25,8 +25,9 @@
 | Optimization | `/api/v1/optimization` | `POST /redistribute`, `POST /mashhad-fixture`, `POST /routes` | Google OR-Tools CP-SAT redistribution, canonical Mashhad fixture, Routing VRP |
 | Scenarios | `/api/v1/scenarios` | `GET /` | Persisted multi-scenario cost vs service-level comparisons |
 | AI Agent | `/api/v1/agent` | `POST /query`, `GET /traces` | Controlled 13-step decision-support workflow, 12 typed tools, citations, audit traces |
-| Knowledge Base | `/api/v1/knowledge` | `GET /documents`, `POST /documents`, `POST /search`, `POST /reindex` | Bilingual Persian/English synthetic SOP RAG over `pgvector` |
-| Recommendations | `/api/v1/recommendations` | `GET /`, `POST /`, `POST /{id}/submit`, `POST /{id}/cancel` | 8-state recommendation lifecycle management |
+| Knowledge Base | `/api/v1/knowledge` | `GET /documents`, `POST /documents`, `POST /search`, `POST /reindex` | Bilingual Persian/English synthetic SOP RAG over `pgvector` (with `extractedPolicies` summary) |
+| Organizational Policies | `/api/v1/policies` | `GET /`, `GET /active`, `GET /audit`, `GET /{policyCode}`, `POST /`, `POST /extract`, `PUT /{policyCode}`, `POST /{policyCode}/approve`, `POST /{policyCode}/activate`, `POST /{policyCode}/deactivate` | Structured versioned policy lifecycle, dynamic Persian/English extraction (`DRAFT`), conflict detection (`409`), authorized activation/deactivation with epoch fencing |
+| Recommendations | `/api/v1/recommendations` | `GET /`, `POST /`, `POST /{id}/submit`, `POST /{id}/reserve`, `POST /{id}/cancel` | 8-state recommendation lifecycle management with policy-enforced reservations |
 | Approvals | `/api/v1/approvals` | `GET /`, `POST /{id}/approve`, `POST /{id}/reject` | Role-gated (`LOGISTICS_MANAGER`/`ADMIN`) HITL approval + atomic reservation & transfer execution |
 | Audit Logs | `/api/v1/audit` | `GET /` | Immutable, paginated operational and security audit log |
 | Simulation | `/api/v1/simulation` | `GET /status`, `POST /control` | Start, pause, advance simulated clock, trigger Mashhad crisis, replay, reset, reseed |
@@ -35,10 +36,26 @@
 ## 3. Standard Error Contract (`ApiError`)
 ```json
 {
-  "code": "CONFLICT | FORBIDDEN | VALIDATION_ERROR | NOT_FOUND | RATE_LIMITED",
+  "code": "CONFLICT | FORBIDDEN | VALIDATION_ERROR | NOT_FOUND | RATE_LIMITED | POLICY_CONFLICT | POLICY_REPOSITORY_UNAVAILABLE",
   "message": "Human-readable error description",
   "correlationId": "c93b1a8e-...",
   "timestamp": "2026-12-12T14:30:00Z",
   "details": ["Optional field-level constraint details"]
+}
+```
+
+### Policy Violation Error (`HTTP 422 UNPROCESSABLE_ENTITY`)
+```json
+{
+  "code": "WAREHOUSE_OUTBOUND_BLOCKED",
+  "warehouseCode": "THR",
+  "policyId": "POLICY-001",
+  "policyVersion": 1,
+  "sourceDocumentCode": "POL-EMB-010",
+  "message": "Outbound movements from warehouse THR are prohibited by active organizational policy POLICY-001.",
+  "messageFa": "خروج کالا از انبار THR به دلیل فعال بودن قانون سازمانی POLICY-001 ممنوع است.",
+  "correlationId": "c93b1a8e-...",
+  "timestamp": "2026-12-20T07:50:00Z",
+  "details": ["..."]
 }
 ```

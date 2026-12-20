@@ -14,6 +14,11 @@ from forecasting.models import LightGbmForecastProvider, SeasonalMovingAverageFo
 from forecasting.risk import assess_stockout_risk as compute_stockout_risk
 from optimization.evaluation import build_default_vrp_fixture
 from optimization.solver import OrToolsOptimizationProvider
+from policy.engine import (
+    InMemoryPolicyRepository,
+    PolicyRepositoryUnavailableError,
+    resolve_blocked_warehouses,
+)
 from providers.data_providers import (
     ParsianPakhshSimulator,
     build_mashhad_shortage_fixture,
@@ -36,10 +41,13 @@ TOOL_RBAC_PERMISSIONS: Dict[str, Set[str]] = {
     "run_redistribution_optimization": PLANNING_ROLES,
     "run_vrp_routing": PLANNING_ROLES,
     "search_policy_knowledge": ALL_ROLES,
+    "get_active_policies": ALL_ROLES,
     "draft_recommendation_proposal": PLANNING_ROLES,
 }
 
-TWELVE_TYPED_TOOL_NAMES: List[str] = list(TOOL_RBAC_PERMISSIONS.keys())
+TWELVE_TYPED_TOOL_NAMES: List[str] = [
+    name for name in TOOL_RBAC_PERMISSIONS.keys() if name != "get_active_policies"
+]
 
 
 class OperationalToolRegistry:
@@ -52,12 +60,14 @@ class OperationalToolRegistry:
         forecast_provider: Optional[Any] = None,
         anomaly_provider: Optional[Any] = None,
         optimization_provider: Optional[Any] = None,
+        policy_repository: Optional[Any] = None,
     ) -> None:
         self.simulator = simulator
         self.rag_service = rag_service
         self.forecast_provider = forecast_provider or SeasonalMovingAverageForecastProvider()
         self.anomaly_provider = anomaly_provider or IsolationForestAnomalyProvider()
         self.optimization_provider = optimization_provider or OrToolsOptimizationProvider()
+        self.policy_repository = policy_repository if policy_repository is not None else InMemoryPolicyRepository()
 
         self._tools: Dict[str, Callable[..., Dict[str, Any]]] = {
             "get_network_overview": self.get_network_overview,
@@ -71,6 +81,7 @@ class OperationalToolRegistry:
             "run_redistribution_optimization": self.run_redistribution_optimization,
             "run_vrp_routing": self.run_vrp_routing,
             "search_policy_knowledge": self.search_policy_knowledge,
+            "get_active_policies": self.get_active_policies,
             "draft_recommendation_proposal": self.draft_recommendation_proposal,
         }
 
@@ -293,6 +304,10 @@ class OperationalToolRegistry:
         product_sku: str = "PRD-001",
         required_shortage_cartons: Optional[int] = None,
         request_override: Optional[Dict[str, Any]] = None,
+        blocked_warehouses: Optional[List[str]] = None,
+        active_policies: Optional[List[Dict[str, Any]]] = None,
+        sources: Optional[List[Dict[str, Any]]] = None,
+        allow_partial_fulfillment: Optional[bool] = None,
     ) -> Dict[str, Any]:
         if request_override:
             req = dict(request_override)
@@ -304,11 +319,60 @@ class OperationalToolRegistry:
             req["product_sku"] = product_sku
             if required_shortage_cartons is not None:
                 req["required_shortage_cartons"] = int(required_shortage_cartons)
+        if sources is not None:
+            req["sources"] = list(sources)
+        if blocked_warehouses is not None:
+            req["blocked_warehouses"] = list(blocked_warehouses)
+        if active_policies is not None:
+            req["active_policies"] = list(active_policies)
+        if allow_partial_fulfillment is not None:
+            req["allow_partial_fulfillment"] = bool(allow_partial_fulfillment)
         return self.optimization_provider.optimize_redistribution(req)
 
     def run_vrp_routing(self, request_override: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         req = dict(request_override) if request_override else build_default_vrp_fixture()
         return self.optimization_provider.optimize_routes(req)
+
+    def get_active_policies(
+        self,
+        context: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """
+        Load authoritative active mandatory policies from the policy repository merged
+        with any caller-supplied context['active_policies']. NEVER reads from RAG.
+        Fails closed by raising PolicyRepositoryUnavailableError when the repository fails.
+        """
+        ctx = context or {}
+        if self.policy_repository is None:
+            raise PolicyRepositoryUnavailableError("No authoritative policy repository configured.")
+        repo_policies = list(self.policy_repository.list_active_policies())
+        ctx_policies = list(ctx.get("active_policies") or [])
+        explicit_blocked = list(ctx.get("blocked_warehouses") or [])
+
+        merged: List[Dict[str, Any]] = []
+        seen: Set[tuple[str, int]] = set()
+        for pol in (*repo_policies, *ctx_policies):
+            if not isinstance(pol, dict):
+                continue
+            code = str(pol.get("policy_code", ""))
+            try:
+                ver = int(pol.get("policy_version", pol.get("version", 1)) or 1)
+            except (TypeError, ValueError):
+                ver = 1
+            key = (code, ver)
+            if code and key in seen:
+                continue
+            if code:
+                seen.add(key)
+            merged.append(dict(pol))
+
+        blocked_map, applied_policies = resolve_blocked_warehouses(merged, explicit_blocked)
+        return {
+            "source": "authoritative_policy_repository",
+            "active_policies": merged,
+            "blocked_warehouses": sorted(blocked_map.keys()),
+            "applied_policies": applied_policies,
+        }
 
     def search_policy_knowledge(
         self,
@@ -324,12 +388,15 @@ class OperationalToolRegistry:
         destination_warehouse: str = "MSH",
         product_sku: str = "PRD-001",
         rationale: str = "",
-    ) -> Dict[str, Any]:
+    ) -> Optional[Dict[str, Any]]:
         """
         Drafts an advisory redistribution proposal.
+        Returns None if optimization produced no feasible scenario or empty allocations.
         NEVER mutates inventory or auto-executes transfers; ALWAYS sets requires_human_approval=True.
         """
-        rec = optimization_result.get("recommended_scenario") or {}
+        rec = optimization_result.get("recommended_scenario")
+        if not rec or not rec.get("allocations"):
+            return None
         base = optimization_result.get("baseline_comparison") or {}
         return {
             "proposal_id": f"PROP-{uuid.uuid4().hex[:10].upper()}",
@@ -340,12 +407,17 @@ class OperationalToolRegistry:
             "destination_warehouse": destination_warehouse,
             "product_sku": product_sku,
             "solver_status": optimization_result.get("solver_status", "OPTIMAL"),
+            "feasibility_status": optimization_result.get("feasibility_status", "FEASIBLE"),
             "proven_optimal": bool(optimization_result.get("proven_optimal", False)),
             "allocations": rec.get("allocations", []),
             "total_cost_toman": int(rec.get("total_cost_toman", 0)),
             "baseline_cost_toman": int(base.get("baseline_cost_toman", 0)),
             "estimated_savings_toman": int(base.get("cost_difference_toman", 0)),
             "savings_percent": float(base.get("savings_percent", 0.0)),
+            "fulfilled_cartons": int(optimization_result.get("fulfilled_cartons", rec.get("fulfilled_cartons", 0))),
+            "unfulfilled_shortage_cartons": int(optimization_result.get("unfulfilled_shortage_cartons", 0)),
+            "blocked_warehouses": list(optimization_result.get("blocked_warehouses", [])),
+            "applied_policies": list(optimization_result.get("applied_policies", [])),
             "rationale": rationale
             or "Advisory optimal multi-source redistribution drafted by PulseRoute AI. Awaiting human Logistics Manager approval.",
         }

@@ -1,0 +1,90 @@
+{
+  "checkpoint_id": "CP-006",
+  "phase": "PHASE_10",
+  "completed_task_id": null,
+  "git_commit": "13f6314d84d3922b946fdaf58aadd136fcd8707b",
+  "git_branch": "main",
+  "verified": true,
+  "summary": "Mission v1.0.0 COMPLETED: all 12 tasks verified, 24 docs complete, live E2E and benchmarks passed",
+  "resume_command": "./scripts/resume-mission.sh",
+  "created_at": "2026-12-15T14:30:09.919774+00:00",
+  "history": [
+    {
+      "checkpoint_id": "CP-000",
+      "phase": "PHASE_0",
+      "completed_task_id": null,
+      "git_commit": "UNCOMMITTED",
+      "git_branch": "main",
+      "verified": true,
+      "summary": "Mission persistence schemas and engineering harness initialized",
+      "resume_command": "./scripts/resume-mission.sh",
+      "created_at": "2026-12-12T13:26:31.156341+00:00"
+    },
+    {
+      "checkpoint_id": "CP-001",
+      "phase": "PHASE_0",
+      "completed_task_id": "P0-T01",
+      "git_commit": "308dfaeea710a8aede031cc40fd6c04c7593656f",
+      "git_branch": "main",
+      "verified": true,
+      "summary": "Phase 0 Mission Bootstrap verified with 9/9 harness and recovery tests",
+      "resume_command": "./scripts/resume-mission.sh",
+      "created_at": "2026-12-12T13:28:26.712226+00:00"
+    },
+    {
+      "checkpoint_id": "CP-002",
+      "phase": "PHASE_1",
+      "completed_task_id": "P1-T02",
+      "git_commit": "868a8fbc728a19049847e9a43aadc1d01307db7b",
+      "git_branch": "main",
+      "verified": true,
+      "summary": "Phase 1 Architecture, 15 Provider Ports, Flyway Schemas, and Toolchains Verified",
+      "resume_command": "./scripts/resume-mission.sh",
+      "created_at": "2026-12-12T13:46:54.261981+00:00"
+    },
+    {
+      "checkpoint_id": "CP-003",
+      "phase": "PHASE_2",
+      "completed_task_id": null,
+      "git_commit": "cce81332556ae1bc2e891d815fa193b794b5f02d",
+      "git_branch": "main",
+      "verified": true,
+      "summary": "Post-quota recovery checkpoint preserving partial Phases 2-7 implementation",
+      "resume_command": "./scripts/resume-mission.sh",
+      "created_at": "2026-12-13T05:51:30.025053+00:00"
+    },
+    {
+      "checkpoint_id": "CP-004",
+      "phase": "PHASE_4",
+      "completed_task_id": null,
+      "git_commit": "b04f7db1538a2477506430347838e04afec18106",
+      "git_branch": "main",
+      "verified": true,
+      "summary": "OR-Tools Mashhad fixture verified OPTIMAL 14.2M vs 19.2M Toman; partial frontend pages recovered",
+      "resume_command": "./scripts/resume-mission.sh",
+      "created_at": "2026-12-13T07:45:52.737995+00:00"
+    },
+    {
+      "checkpoint_id": "CP-005",
+      "phase": "PHASE_7",
+      "completed_task_id": null,
+      "git_commit": "b04f7db1538a2477506430347838e04afec18106",
+      "git_branch": "main",
+      "verified": true,
+      "summary": "Phases 2-7 completed and verified: Python AI (29/29 pytest), Java Backend (17/17 JUnit), React Frontend (18 pages, 0 TS errors)",
+      "resume_command": "./scripts/resume-mission.sh",
+      "created_at": "2026-12-15T14:18:03.283686+00:00"
+    },
+    {
+      "checkpoint_id": "CP-005",
+      "phase": "PHASE_7",
+      "completed_task_id": null,
+      "git_commit": "ca03ba1497a1f308a712d59b2863be14b2586231",
+      "git_branch": "main",
+      "verified": true,
+      "summary": "Phases 2-7 completed and verified: Python AI (29/29 pytest), Java Backend (17/17 JUnit), React Frontend (18 pages, 0 TS errors)",
+      "resume_command": "./scripts/resume-mission.sh",
+      "created_at": "2026-12-15T14:18:29.643445+00:00"
+    }
+  ]
+}

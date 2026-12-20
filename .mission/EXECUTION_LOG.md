@@ -42,3 +42,24 @@
 - **[2026-12-15T14:29:12.655793+00:00]** (`Mission Orchestrator`) **WORKFLOW_EXECUTED**: release-validation -> PASSED
 - **[2026-12-15T14:29:26.542264+00:00]** (`Release Manager Agent`) **TASK_DONE**: P10-T01 -> DONE | All 24 release documents verified, live stack release-validation passed, Git tag v1.0.0, and pulseroute-ai-v1.0.0.zip packaged with SHA-256 checksum
 - **[2026-12-15T14:30:09.921627+00:00]** (`Mission Orchestrator`) **CHECKPOINT_CREATED**: CP-006: Mission v1.0.0 COMPLETED: all 12 tasks verified, 24 docs complete, live E2E and benchmarks passed
+
+---
+## Mission `pulseroute-ai-v1.0.1` — RAG-to-Policy Enforcement & Decision Integrity
+- **2026-12-20T07:34:00Z** — `MISSION_STARTED`: Archived `v1.0.0` mission files to `.mission/history/v1.0.0/`; preserved `v1.0.0` tag and `pulseroute-ai-v1.0.0.zip`; added zip ignore rules to `.gitignore`.
+- **2026-12-20T07:34:00Z** — `BASELINE_VERIFIED`: Baseline Python pytest (29/29 passed), Java JUnit offline (17/17 passed), harness tests (9/9 passed), frontend `tsc --noEmit` (0 errors).
+- **2026-12-20T07:34:00Z** — `TASK_STARTED`: `P0-T01` — Reproducing defect `"از انبارهای تهران و سمنان هیچ کالایی خارج نشود."` before applying any fix.
+- **[2026-12-20T07:41:28.213996+00:00]** (`Architecture and Root Cause Analysis Agent`) **TASK_DONE**: P0-T01 -> DONE | Phase P0 root cause analysis complete with failing Python/Java reproduction tests, RAG-POLICY-ROOT-CAUSE.md, and ADR-006
+- **[2026-12-20T07:55:24.788199+00:00]** (`Mission Orchestrator`) **WORKFLOW_EXECUTED**: security-review -> PASSED
+- **[2026-12-20T07:55:25.190797+00:00]** (`Mission Orchestrator`) **WORKFLOW_EXECUTED**: release-validation -> PASSED
+- **[2026-12-20T07:56:46.098424+00:00]** (`Java Backend Agent`) **TASK_DONE**: P1-T01 -> DONE | Flyway V3 schema, OrganizationalPolicy entity/repo, WarehouseIdentityResolver, PolicyExtractionService, PolicyConflictDetector
+- **[2026-12-20T07:56:46.179228+00:00]** (`OR-Tools Optimization Agent`) **TASK_DONE**: P3-T01 -> DONE | OR-Tools CP-SAT hard outbound constraints, partial fulfillment, infeasibility reporting, VRP depot block
+- **[2026-12-20T07:56:46.269886+00:00]** (`Java Backend Agent`) **TASK_DONE**: P4-T01 -> DONE | Independent Java enforcement, policy_epoch_fence, epoch-checked cache, fail-closed 503, reservation release
+- **[2026-12-20T07:56:46.350989+00:00]** (`Python AI and RAG Agent`) **TASK_DONE**: P6-T01 -> DONE | Authoritative get_active_policies tool, RAG failure isolation, prompt-injection & Persian numeral hardening, custom doc preservation
+- **[2026-12-20T07:56:46.436118+00:00]** (`React Frontend Agent`) **TASK_DONE**: P7-T01 -> DONE | React Dashboard Policy UI across Knowledge, Optimization, Approvals, Dashboard, and Assistant (RTL/LTR)
+- **[2026-12-20T07:56:46.520729+00:00]** (`QA and Regression Testing Agent`) **TASK_DONE**: P8-T01 -> DONE | All 24 policy scenarios covered: 63/63 pytest, 39/39 JUnit, 6/6 OR-Tools verification script, extended Playwright E2E spec
+- **[2026-12-20T07:57:01.962051+00:00]** (`Release Manager Agent`) **TASK_DONE**: P9-T01 -> DONE | Quality gates verified, docs and POLICY-ENFORCEMENT-VERIFICATION.md updated, v1.0.1 release packaged preserving v1.0.0
+- **2026-12-20T07:57:00Z** — `MISSION_COMPLETED`: All 8 mission tasks (`P0-T01`..`P9-T01`) `DONE`. `DEF-POL-001` marked `RESOLVED`. Verified 63/63 pytest, 39/39 JUnit, 9/9 harness, 2/2 security, 6/6 OR-Tools before/after cases, clean frontend build, `docker compose config --quiet`, and `security-review` / `release-validation` workflows. Environmental gap honestly logged: Docker daemon / live PostgreSQL / Redis offline.
+- **[2026-12-20T07:58:05.397319+00:00]** (`Mission Orchestrator`) **CHECKPOINT_CREATED**: CP-007: Mission v1.0.1 COMPLETED: RAG-to-Policy Enforcement & Decision Integrity
+- **[2026-12-20T08:15:46.220090+00:00]** (`Mission Orchestrator`) **WORKFLOW_EXECUTED**: release-validation -> PASSED
+- **2026-12-20T08:15:46Z** — `LIVE_STACK_AND_E2E_VERIFIED`: Deployed `v1.0.1` to live Docker stack (`postgres` 16.16 Flyway `V3`, `redis` 7 `pulseroute:policy:active`, `ai-service` `policy_store: postgres`, `backend`, `frontend`). Verified live API smoke checks (`422 WAREHOUSE_OUTBOUND_BLOCKED` on approve & order, live OR-Tools reroute `KRM/YZD/QOM/ISF`, direct AI `INFEASIBLE 3200`). Playwright E2E passed `2/2` (`22.8s`) capturing screenshots `14`–`16`. Live `release-validation` passed (`415` files, `0` critical/high).
+- **[2026-12-20T08:17:17.103141+00:00]** (`Mission Orchestrator`) **CHECKPOINT_CREATED**: CP-007: Mission v1.0.1 COMPLETED: RAG-to-Policy Enforcement verified on live PostgreSQL/Redis/OR-Tools/Playwright

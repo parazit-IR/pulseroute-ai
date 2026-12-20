@@ -65,6 +65,21 @@ public class OptimizationScenario {
     @Column(name = "allocations_json", columnDefinition = "TEXT", nullable = false)
     private String allocationsJson;
 
+    @Column(name = "blocked_warehouses_json", columnDefinition = "TEXT", nullable = false)
+    private String blockedWarehousesJson = "[]";
+
+    @Column(name = "applied_policies_json", columnDefinition = "TEXT", nullable = false)
+    private String appliedPoliciesJson = "[]";
+
+    @Column(name = "feasibility_status", length = 32, nullable = false)
+    private String feasibilityStatus = "FEASIBLE";
+
+    @Column(name = "explanation_en", columnDefinition = "TEXT")
+    private String explanationEn;
+
+    @Column(name = "explanation_fa", columnDefinition = "TEXT")
+    private String explanationFa;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
@@ -137,6 +152,16 @@ public class OptimizationScenario {
     public void setSolveDurationMs(double solveDurationMs) { this.solveDurationMs = solveDurationMs; }
     public String getAllocationsJson() { return allocationsJson; }
     public void setAllocationsJson(String allocationsJson) { this.allocationsJson = allocationsJson; }
+    public String getBlockedWarehousesJson() { return blockedWarehousesJson; }
+    public void setBlockedWarehousesJson(String blockedWarehousesJson) { this.blockedWarehousesJson = blockedWarehousesJson; }
+    public String getAppliedPoliciesJson() { return appliedPoliciesJson; }
+    public void setAppliedPoliciesJson(String appliedPoliciesJson) { this.appliedPoliciesJson = appliedPoliciesJson; }
+    public String getFeasibilityStatus() { return feasibilityStatus; }
+    public void setFeasibilityStatus(String feasibilityStatus) { this.feasibilityStatus = feasibilityStatus; }
+    public String getExplanationEn() { return explanationEn; }
+    public void setExplanationEn(String explanationEn) { this.explanationEn = explanationEn; }
+    public String getExplanationFa() { return explanationFa; }
+    public void setExplanationFa(String explanationFa) { this.explanationFa = explanationFa; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }

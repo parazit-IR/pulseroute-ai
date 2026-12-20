@@ -58,6 +58,35 @@ export const translations = {
       ANALYST: 'تحلیل‌گر زنجیره تأمین (ANALYST)',
       AUDITOR: 'بازرس و ممیز (AUDITOR)',
     },
+    policy: {
+      engineTitle: 'موتور قوانین سازمانی (Organizational Policy Engine)',
+      extractCandidate: 'استخراج قانون کاندید',
+      status: {
+        DRAFT: 'پیش‌نویس (DRAFT)',
+        APPROVED: 'تأیید شده (APPROVED)',
+        ACTIVE: 'فعال (ACTIVE)',
+        INACTIVE: 'غیرفعال (INACTIVE)',
+      },
+      priority: {
+        MANDATORY: 'الزامی (MANDATORY)',
+        ADVISORY: 'توصیه‌ای (ADVISORY)',
+      },
+      feasibility: {
+        FEASIBLE: 'قابل اجرا (FEASIBLE)',
+        PARTIAL_FULFILLMENT: 'تأمین جزئی (PARTIAL_FULFILLMENT)',
+        INFEASIBLE: 'غیرقابل اجرا (INFEASIBLE)',
+      },
+      actions: {
+        approve: 'تأیید قانون',
+        activate: 'فعال‌سازی',
+        deactivate: 'غیرفعال‌سازی',
+      },
+      invalidatedBadge: 'ابطال‌شده توسط قانون سازمانی',
+      blockedWarehouses: 'انبارهای مسدودشده',
+      permittedAlternatives: 'انبارهای مجاز جایگزین',
+      remainingShortage: 'کمبود حل‌نشده باقی‌مانده',
+      appliedPolicies: 'قوانین اعمال‌شده',
+    },
   },
   en: {
     appName: 'PulseRoute AI',
@@ -114,6 +143,35 @@ export const translations = {
       WAREHOUSE_OPERATOR: 'Warehouse Operator (WAREHOUSE_OPERATOR)',
       ANALYST: 'Supply Chain Analyst (ANALYST)',
       AUDITOR: 'Compliance Auditor (AUDITOR)',
+    },
+    policy: {
+      engineTitle: 'Organizational Policy Engine',
+      extractCandidate: 'Extract Candidate Policy',
+      status: {
+        DRAFT: 'DRAFT',
+        APPROVED: 'APPROVED',
+        ACTIVE: 'ACTIVE',
+        INACTIVE: 'INACTIVE',
+      },
+      priority: {
+        MANDATORY: 'MANDATORY',
+        ADVISORY: 'ADVISORY',
+      },
+      feasibility: {
+        FEASIBLE: 'FEASIBLE',
+        PARTIAL_FULFILLMENT: 'PARTIAL_FULFILLMENT',
+        INFEASIBLE: 'INFEASIBLE',
+      },
+      actions: {
+        approve: 'Approve',
+        activate: 'Activate',
+        deactivate: 'Deactivate',
+      },
+      invalidatedBadge: 'Invalidated by Policy',
+      blockedWarehouses: 'Blocked Warehouses',
+      permittedAlternatives: 'Permitted Alternative Warehouses',
+      remainingShortage: 'Remaining Unresolved Shortage',
+      appliedPolicies: 'Applied Policies',
     },
   },
 } as const;

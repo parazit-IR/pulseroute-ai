@@ -256,3 +256,27 @@ SYNTHETIC_BILINGUAL_POLICIES: List[Dict[str, Any]] = [
         ),
     },
 ]
+
+# Seeded Persian organizational embargo document (kept separate from the 9 bilingual SOPs
+# so existing bilingual catalog invariants remain intact while RAG indexes POL-EMB-010 by default).
+SYNTHETIC_EMBARGO_POLICIES: List[Dict[str, Any]] = [
+    {
+        "doc_code": "POL-EMB-010",
+        "title": "Tehran and Semnan Outbound Embargo",
+        "title_en": "Tehran and Semnan Outbound Embargo",
+        "title_fa": "ممنوعیت خروج کالا از انبارهای تهران و سمنان",
+        "category": "POLICY",
+        "language": "fa",
+        "version": "1.0",
+        "allowed_roles": ALL_ROLES,
+        "is_synthetic": True,
+        "content": (
+            "از انبارهای تهران و سمنان هیچ کالایی خارج نشود."
+        ),
+    },
+]
+
+ALL_DEFAULT_SYNTHETIC_POLICIES: List[Dict[str, Any]] = [
+    *SYNTHETIC_BILINGUAL_POLICIES,
+    *SYNTHETIC_EMBARGO_POLICIES,
+]

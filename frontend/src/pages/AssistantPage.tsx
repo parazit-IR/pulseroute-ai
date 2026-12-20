@@ -2,23 +2,25 @@ import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
+  Ban,
   Bot,
   CheckCircle2,
   Clock,
   FileText,
   History,
   Send,
+  ShieldAlert,
   Sparkles,
   Wrench,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { usePreferences } from '../context/PreferencesContext';
 import type { AgentQueryResponse } from '../types/api';
-import { ErrorBanner, OperatingProfileBadge } from '../components/ui/Badges';
+import { ErrorBanner, FeasibilityBadge, OperatingProfileBadge } from '../components/ui/Badges';
 import { EmptyState, PageHeader } from '../components/ui/PagePrimitives';
 
 export function AssistantPage() {
-  const { bi, lang, t, fmtDate, fmtNumber } = usePreferences();
+  const { bi, lang, t, fmtCartons, fmtDate, fmtNumber } = usePreferences();
   const queryClient = useQueryClient();
 
   const [question, setQuestion] = useState('');
@@ -194,6 +196,75 @@ export function AssistantPage() {
               <div className="whitespace-pre-line text-sm leading-relaxed text-slate-100">
                 {response.answer}
               </div>
+
+              {/* Policy Enforcement Summary in AI Response */}
+              {(response.feasibilityStatus ||
+                (response.blockedWarehouses || []).length > 0 ||
+                (response.appliedPolicies || []).length > 0 ||
+                (response.unfulfilledShortageCartons ?? 0) > 0) && (
+                <div
+                  data-testid="assistant-policy-panel"
+                  className="rounded-xl border border-indigo-500/35 bg-indigo-950/20 p-3.5 space-y-2.5 text-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-indigo-200 flex items-center gap-1.5">
+                      <ShieldAlert className="h-4 w-4 text-amber-400" />
+                      <span>
+                        {bi(
+                          'خلاصه اعمال قوانین سازمانی',
+                          'Policy Enforcement Summary',
+                        )}
+                      </span>
+                    </span>
+                    {response.feasibilityStatus && (
+                      <FeasibilityBadge status={response.feasibilityStatus} />
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    {(response.blockedWarehouses || []).length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-rose-300 font-semibold">
+                          {t.policy.blockedWarehouses}:
+                        </span>
+                        {(response.blockedWarehouses || []).map((wh) => (
+                          <span
+                            key={wh}
+                            className="inline-flex items-center gap-1 rounded border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-rose-200"
+                          >
+                            <Ban className="h-3 w-3" />
+                            {wh}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {(response.unfulfilledShortageCartons ?? 0) > 0 && (
+                      <div className="rounded-md border border-rose-500/40 bg-rose-950/40 px-2 py-0.5 font-semibold text-rose-200">
+                        {t.policy.remainingShortage}:{' '}
+                        {fmtCartons(response.unfulfilledShortageCartons)}
+                      </div>
+                    )}
+                  </div>
+
+                  {(response.appliedPolicies || []).length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-indigo-300 font-semibold">
+                        {t.policy.appliedPolicies}:
+                      </span>
+                      {(response.appliedPolicies || []).map((ap, idx) => (
+                        <span
+                          key={`${ap.policyCode}-${idx}`}
+                          className="rounded border border-indigo-500/35 bg-indigo-500/15 px-2 py-0.5 font-mono text-[11px] text-indigo-100"
+                        >
+                          {ap.policyCode} v{ap.policyVersion ?? 1}
+                          {ap.sourceDocumentCode ? ` (${ap.sourceDocumentCode})` : ''}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {response.createdRecommendationCode && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs text-amber-200">

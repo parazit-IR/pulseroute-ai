@@ -2,7 +2,7 @@
 
 ## 1. Storage Engine & Migrations
 - **Primary RDBMS**: PostgreSQL 16 with `pgvector` extension (`vector(256)` embeddings).
-- **Schema Governance**: Sequential Flyway migrations (`V1__init_operational_schema.sql`, `V2__pgvector_and_knowledge.sql`) validated by Hibernate (`ddl-auto: validate`).
+- **Schema Governance**: Sequential Flyway migrations (`V1__init_operational_schema.sql`, `V2__pgvector_and_knowledge.sql`, `V3__organizational_policy_engine.sql`) validated by Hibernate (`ddl-auto: validate`).
 - **Operational Cache**: Redis 7 (`:6379`).
 - **Monetary & Physical Units**:
   - All monetary columns (`*_toman`) are stored as exact 64-bit integers (`BIGINT`) in **Iranian Toman** (`1 Toman = 10 Rial`). Floating-point currency math is prohibited.
@@ -96,3 +96,4 @@ erDiagram
 1. **Reservation Invariant**: `CHECK (reserved_cartons <= on_hand_cartons)` and `CHECK (on_hand_cartons >= 0)` at the PostgreSQL table constraint layer, backed by pessimistic row locking + optimistic `@Version` checks during approval execution.
 2. **Idempotent Mutations**: `recommendations.idempotency_key` (`UNIQUE`) guarantees retries of manager approval requests never execute duplicate inventory transfers.
 3. **Synthetic Policy Guard**: `knowledge_documents.is_synthetic` (`CHECK (is_synthetic = TRUE)`) enforces explicit synthetic tagging on all ingested RAG documents.
+4. **Policy Epoch Fence (`V3`)**: Singleton `policy_epoch_fence (id = 1)` serializes policy activations/deactivations (`organizational_policies` & immutable `organizational_policy_versions`) against outbound reservations, approvals, and orders via `PESSIMISTIC_WRITE` locking, preventing TOCTOU races and invalidating stale cache entries. `recommendations` and `optimization_scenarios` persist `feasibility_status`, `applied_policies_json`, `policy_invalidated`, `policy_invalidation_reason`, and `unfulfilled_shortage_cartons`.

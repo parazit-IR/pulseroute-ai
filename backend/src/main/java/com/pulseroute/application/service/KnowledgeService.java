@@ -3,7 +3,9 @@ package com.pulseroute.application.service;
 import com.pulseroute.domain.exception.DomainInvariantException;
 import com.pulseroute.infrastructure.config.PulseRouteProperties;
 import com.pulseroute.infrastructure.persistence.entity.KnowledgeDocument;
+import com.pulseroute.infrastructure.persistence.entity.OrganizationalPolicy;
 import com.pulseroute.infrastructure.persistence.repository.KnowledgeDocumentRepository;
+import com.pulseroute.infrastructure.persistence.repository.OrganizationalPolicyRepository;
 import com.pulseroute.infrastructure.security.AiServiceClient;
 import com.pulseroute.infrastructure.security.AuthenticatedActor;
 import com.pulseroute.infrastructure.security.SecurityConfig;
@@ -18,17 +20,23 @@ import java.util.*;
 public class KnowledgeService {
 
     private final KnowledgeDocumentRepository documentRepository;
+    private final OrganizationalPolicyRepository policyRepository;
+    private final OrganizationalPolicyService organizationalPolicyService;
     private final AiServiceClient aiServiceClient;
     private final PulseRouteProperties properties;
     private final AuditService auditService;
 
     public KnowledgeService(
             KnowledgeDocumentRepository documentRepository,
+            OrganizationalPolicyRepository policyRepository,
+            OrganizationalPolicyService organizationalPolicyService,
             AiServiceClient aiServiceClient,
             PulseRouteProperties properties,
             AuditService auditService
     ) {
         this.documentRepository = documentRepository;
+        this.policyRepository = policyRepository;
+        this.organizationalPolicyService = organizationalPolicyService;
         this.aiServiceClient = aiServiceClient;
         this.properties = properties;
         this.auditService = auditService;
@@ -84,6 +92,11 @@ public class KnowledgeService {
 
         auditService.record("KNOWLEDGE", "KNOWLEDGE_DOCUMENT_INGESTED", "KNOWLEDGE_DOCUMENT", saved.getDocCode(),
                 Map.of("category", saved.getCategory(), "chunks", saved.getChunkCount()));
+
+        // Never auto-activate any policy on document ingestion; optionally extract DRAFT candidates only
+        if (Boolean.TRUE.equals(payload.get("autoExtractDraft"))) {
+            organizationalPolicyService.extractFromDocument(saved.getDocCode());
+        }
         return toDocDto(saved);
     }
 
@@ -181,6 +194,8 @@ public class KnowledgeService {
         dto.put("rawContent", doc.getRawContent());
         dto.put("chunkCount", doc.getChunkCount());
         dto.put("indexedAt", doc.getIndexedAt().toString());
+        List<OrganizationalPolicy> linked = policyRepository.findBySourceDocumentCodeOrderByPolicyCodeAsc(doc.getDocCode());
+        dto.put("extractedPolicies", linked.stream().map(organizationalPolicyService::toPolicyDto).toList());
         return dto;
     }
 }

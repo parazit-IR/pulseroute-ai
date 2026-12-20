@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional
 from providers.ports import EmbeddingProvider, VectorStoreProvider
 
 from .embeddings import LocalMultilingualEmbeddingProvider
-from .policies import SYNTHETIC_BILINGUAL_POLICIES
+from .policies import ALL_DEFAULT_SYNTHETIC_POLICIES
 from .vector_store import InMemoryVectorStoreProvider
 
 
@@ -48,6 +48,7 @@ class RagService:
         self.embedding_provider: EmbeddingProvider = embedding_provider or LocalMultilingualEmbeddingProvider()
         self.vector_store: VectorStoreProvider = vector_store or InMemoryVectorStoreProvider()
         self._indexed_docs: Dict[str, Dict[str, Any]] = {}
+        self._custom_docs: Dict[str, Dict[str, Any]] = {}
         if auto_index_defaults:
             self.reindex_default_policies()
 
@@ -75,6 +76,7 @@ class RagService:
         allowed_roles: Optional[List[str]] = None,
         is_synthetic: bool = True,
         title_fa: Optional[str] = None,
+        _is_custom: bool = True,
     ) -> Dict[str, Any]:
         if not is_synthetic:
             raise ValueError("PulseRoute AI knowledge base only accepts synthetic policies (is_synthetic=True).")
@@ -86,6 +88,18 @@ class RagService:
             "ANALYST",
             "AUDITOR",
         ]
+        if _is_custom:
+            self._custom_docs[doc_code] = {
+                "doc_code": doc_code,
+                "title": title,
+                "title_fa": title_fa,
+                "content": content,
+                "language": language,
+                "category": category,
+                "version": version,
+                "allowed_roles": roles,
+                "is_synthetic": True,
+            }
         text_chunks = chunk_policy_text(content)
         if not text_chunks:
             text_chunks = [title]
@@ -150,7 +164,7 @@ class RagService:
         self.vector_store.clear_all()
         self._indexed_docs.clear()
         total_chunks = 0
-        for pol in SYNTHETIC_BILINGUAL_POLICIES:
+        for pol in ALL_DEFAULT_SYNTHETIC_POLICIES:
             res = self.ingest(
                 doc_code=pol["doc_code"],
                 title=pol["title"],
@@ -161,10 +175,25 @@ class RagService:
                 version=pol["version"],
                 allowed_roles=pol["allowed_roles"],
                 is_synthetic=pol["is_synthetic"],
+                _is_custom=False,
+            )
+            total_chunks += int(res["chunk_count"])
+        for custom in list(self._custom_docs.values()):
+            res = self.ingest(
+                doc_code=custom["doc_code"],
+                title=custom["title"],
+                title_fa=custom.get("title_fa"),
+                content=custom["content"],
+                language=custom["language"],
+                category=custom["category"],
+                version=custom["version"],
+                allowed_roles=custom["allowed_roles"],
+                is_synthetic=custom["is_synthetic"],
+                _is_custom=False,
             )
             total_chunks += int(res["chunk_count"])
         return {
-            "documents_indexed": len(SYNTHETIC_BILINGUAL_POLICIES),
+            "documents_indexed": len(self._indexed_docs),
             "chunks_indexed": total_chunks,
             "embedding_provider": self.embedding_provider.metadata().name,
             "vector_store_provider": self.vector_store.metadata().name,

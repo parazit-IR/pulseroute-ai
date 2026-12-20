@@ -58,6 +58,24 @@ public class Recommendation {
     @Column(name = "policy_citations_json", columnDefinition = "TEXT", nullable = false)
     private String policyCitationsJson = "[]";
 
+    @Column(name = "policy_epoch_at_creation", nullable = false)
+    private long policyEpochAtCreation = 0L;
+
+    @Column(name = "applied_policies_json", columnDefinition = "TEXT", nullable = false)
+    private String appliedPoliciesJson = "[]";
+
+    @Column(name = "policy_invalidated", nullable = false)
+    private boolean policyInvalidated = false;
+
+    @Column(name = "policy_invalidation_reason", columnDefinition = "TEXT")
+    private String policyInvalidationReason;
+
+    @Column(name = "unfulfilled_shortage_cartons", nullable = false)
+    private int unfulfilledShortageCartons = 0;
+
+    @Column(name = "feasibility_status", length = 32, nullable = false)
+    private String feasibilityStatus = "FEASIBLE";
+
     @Column(name = "created_by", length = 64, nullable = false)
     private String createdBy;
 
@@ -127,6 +145,18 @@ public class Recommendation {
     public void setRationaleFa(String rationaleFa) { this.rationaleFa = rationaleFa; }
     public String getPolicyCitationsJson() { return policyCitationsJson; }
     public void setPolicyCitationsJson(String policyCitationsJson) { this.policyCitationsJson = policyCitationsJson; }
+    public long getPolicyEpochAtCreation() { return policyEpochAtCreation; }
+    public void setPolicyEpochAtCreation(long policyEpochAtCreation) { this.policyEpochAtCreation = policyEpochAtCreation; }
+    public String getAppliedPoliciesJson() { return appliedPoliciesJson; }
+    public void setAppliedPoliciesJson(String appliedPoliciesJson) { this.appliedPoliciesJson = appliedPoliciesJson; }
+    public boolean isPolicyInvalidated() { return policyInvalidated; }
+    public void setPolicyInvalidated(boolean policyInvalidated) { this.policyInvalidated = policyInvalidated; }
+    public String getPolicyInvalidationReason() { return policyInvalidationReason; }
+    public void setPolicyInvalidationReason(String policyInvalidationReason) { this.policyInvalidationReason = policyInvalidationReason; }
+    public int getUnfulfilledShortageCartons() { return unfulfilledShortageCartons; }
+    public void setUnfulfilledShortageCartons(int unfulfilledShortageCartons) { this.unfulfilledShortageCartons = unfulfilledShortageCartons; }
+    public String getFeasibilityStatus() { return feasibilityStatus; }
+    public void setFeasibilityStatus(String feasibilityStatus) { this.feasibilityStatus = feasibilityStatus; }
     public String getCreatedBy() { return createdBy; }
     public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
     public boolean isCreatedByAi() { return createdByAi; }

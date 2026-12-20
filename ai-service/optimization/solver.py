@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from ortools.constraint_solver import pywrapcp, routing_enums_pb2
 from ortools.sat.python import cp_model
 
+from policy.engine import resolve_blocked_warehouses
 from providers.data_providers import HUB_MAP, compute_corridor_metrics
 from providers.ports import OptimizationProvider, ProviderMetadata
 
@@ -74,14 +75,121 @@ def _validate_redistribution_request(request: Dict[str, Any]) -> Tuple[Optional[
     return int(shortage), []
 
 
+def _build_blocked_details(
+    blocked_map: Dict[str, List[Dict[str, Any]]],
+) -> List[Dict[str, Any]]:
+    details: List[Dict[str, Any]] = []
+    for wh_code in sorted(blocked_map.keys()):
+        pols = blocked_map[wh_code]
+        primary = pols[0] if pols else {}
+        pol_code = str(primary.get("policy_code", f"MANUAL-BLOCK-{wh_code}"))
+        pol_ver = int(primary.get("policy_version", 1) or 1)
+        src_doc = primary.get("source_document_code") or primary.get("sourceDocumentCode")
+        doc_label = f" (source: {src_doc})" if src_doc else ""
+        doc_label_fa = f" (سند مرجع: {src_doc})" if src_doc else ""
+        details.append(
+            {
+                "warehouse_code": wh_code,
+                "policy_code": pol_code,
+                "policy_version": pol_ver,
+                "source_document_code": src_doc,
+                "reason_en": (
+                    f"Outbound transfers from warehouse {wh_code} are prohibited by active mandatory policy "
+                    f"{pol_code} v{pol_ver}{doc_label}."
+                ),
+                "reason_fa": (
+                    f"به دلیل فعال بودن قانون سازمانی ممنوعیت خروج کالا، خروج کالا از انبار {wh_code} "
+                    f"توسط سیاست {pol_code} نسخه {pol_ver}{doc_label_fa} مسدود شده است."
+                ),
+            }
+        )
+    return details
+
+
+def _build_explanations(
+    destination_warehouse: str,
+    product_sku: str,
+    required_shortage: int,
+    fulfilled_cartons: int,
+    unfulfilled_cartons: int,
+    feasibility_status: str,
+    blocked_codes: List[str],
+    applied_policies: List[Dict[str, Any]],
+    permitted_alternatives: List[str],
+) -> Tuple[str, str]:
+    pol_ids = ", ".join(p["policy_code"] for p in applied_policies if p.get("policy_code")) or "none"
+    pol_ids_fa = "، ".join(p["policy_code"] for p in applied_policies if p.get("policy_code")) or "ندارد"
+    alt_en = ", ".join(permitted_alternatives) if permitted_alternatives else "none"
+    alt_fa = "، ".join(permitted_alternatives) if permitted_alternatives else "هیچ انبار مجازی"
+
+    if blocked_codes:
+        blocked_en = ", ".join(blocked_codes)
+        blocked_fa = "، ".join(blocked_codes)
+        en = (
+            f"Redistribution plan for {product_sku} at {destination_warehouse} "
+            f"(required: {required_shortage:,} cartons, status: {feasibility_status}): "
+            f"Excluded blocked warehouse(s) [{blocked_en}] under active mandatory policy [{pol_ids}]. "
+            f"Permitted alternative warehouse(s): [{alt_en}]. "
+            f"Fulfilled: {fulfilled_cartons:,} cartons; remaining unfulfilled shortage: {unfulfilled_cartons:,} cartons."
+        )
+        fa = (
+            f"به دلیل فعال بودن قانون سازمانی ممنوعیت خروج کالا، انبارهای [{blocked_fa}] "
+            f"طبق سیاست‌های [{pol_ids_fa}] از تخصیص خروجی برای تأمین {product_sku} در انبار {destination_warehouse} "
+            f"حذف شدند. انبارهای جایگزین مجاز: [{alt_fa}]. "
+            f"وضعیت امکان‌پذیری: {feasibility_status}. "
+            f"مقدار تأمین‌شده: {fulfilled_cartons:,} کارتن از {required_shortage:,} کارتن؛ "
+            f"کسری تأمین‌نشده: {unfulfilled_cartons:,} کارتن."
+        )
+        return en, fa
+
+    en = (
+        f"Redistribution plan for {product_sku} at {destination_warehouse} "
+        f"(required: {required_shortage:,} cartons, status: {feasibility_status}): "
+        f"No warehouses blocked by active mandatory policy. "
+        f"Fulfilled: {fulfilled_cartons:,} cartons; remaining unfulfilled shortage: {unfulfilled_cartons:,} cartons."
+    )
+    fa = (
+        f"برنامه بازتوزیع برای کالای {product_sku} در انبار {destination_warehouse} "
+        f"(کسری مورد نیاز: {required_shortage:,} کارتن، وضعیت: {feasibility_status}): "
+        f"هیچ انباری توسط سیاست سازمانی فعال مسدود نشده است. "
+        f"مقدار تأمین‌شده: {fulfilled_cartons:,} کارتن؛ کسری باقی‌مانده: {unfulfilled_cartons:,} کارتن."
+    )
+    return en, fa
+
+
+def _assert_no_blocked_allocations(
+    scenario: Optional[Dict[str, Any]],
+    blocked_map: Dict[str, List[Dict[str, Any]]],
+) -> None:
+    if not scenario or not blocked_map:
+        return
+    for alloc in scenario.get("allocations", []):
+        src = str(alloc.get("source_warehouse_code", "")).strip().upper()
+        qty = int(alloc.get("quantity_cartons", 0))
+        if src in blocked_map and qty > 0:
+            raise RuntimeError(
+                f"MANDATORY_POLICY_VIOLATION: Post-solve check detected {qty} cartons allocated from blocked warehouse '{src}'."
+            )
+
+
+def _resolve_allow_partial(request: Dict[str, Any], has_active_blocks: bool) -> bool:
+    if "allow_partial_fulfillment" in request and request["allow_partial_fulfillment"] is not None:
+        return bool(request["allow_partial_fulfillment"])
+    # Preserve strict INFEASIBLE behavior for legacy callers without active policy blocks,
+    # while enabling safe partial fulfillment when mandatory policy blocks constrain supply.
+    return has_active_blocks
+
+
 def _prepare_eligible_sources(
     request: Dict[str, Any],
     required_shortage: int,
+    blocked_map: Optional[Dict[str, List[Dict[str, Any]]]] = None,
 ) -> Tuple[List[Dict[str, Any]], List[str]]:
-    dst = str(request.get("destination_warehouse", ""))
+    dst = str(request.get("destination_warehouse", "")).strip().upper()
     max_hours = float(request.get("max_delivery_hours", 48.0))
     cold_required = bool(request.get("cold_chain_required", False))
     free_cap = int(request.get("destination_free_capacity_cartons", 1_000_000))
+    active_blocks = blocked_map or {}
 
     diagnostics: List[str] = []
     if free_cap < required_shortage:
@@ -93,7 +201,7 @@ def _prepare_eligible_sources(
     excluded_reasons: List[str] = []
 
     for raw in request.get("sources", []):
-        code = str(raw["warehouse_code"])
+        code = str(raw["warehouse_code"]).strip().upper()
         if code == dst:
             continue
         transit_h = float(raw.get("transit_hours", 12.0))
@@ -117,6 +225,13 @@ def _prepare_eligible_sources(
             )
             continue
 
+        is_blocked = code in active_blocks
+        if is_blocked:
+            pol_codes = ", ".join(p.get("policy_code", "POLICY") for p in active_blocks[code])
+            excluded_reasons.append(
+                f"Source '{code}' is blocked by active mandatory outbound policy ({pol_codes})."
+            )
+
         eligible.append(
             {
                 "warehouse_code": code,
@@ -129,13 +244,14 @@ def _prepare_eligible_sources(
                 "distance_km": float(raw.get("distance_km", 0.0)),
                 "transit_hours": transit_h,
                 "priority_weight": max(1, int(raw.get("priority_weight", 1))),
+                "is_blocked": is_blocked,
             }
         )
 
-    total_shippable = sum(s["effective_max_cartons"] for s in eligible)
+    total_shippable = sum(s["effective_max_cartons"] for s in eligible if not s["is_blocked"])
     if total_shippable < required_shortage:
         diagnostics.append(
-            f"Total shippable stock across eligible hubs ({total_shippable} cartons) is less than required shortage ({required_shortage} cartons)."
+            f"Total shippable stock across permitted hubs ({total_shippable} cartons) is less than required shortage ({required_shortage} cartons)."
         )
         diagnostics.extend(excluded_reasons)
 
@@ -184,34 +300,71 @@ class DeterministicBaselineOptimizationProvider(OptimizationProvider):
             return {
                 "provider": "greedy_baseline",
                 "solver_status": "INVALID_INPUT",
+                "feasibility_status": "INFEASIBLE",
                 "proven_optimal": False,
                 "solve_duration_ms": round((time.perf_counter() - t0) * 1000.0, 3),
                 "recommended_scenario": None,
                 "alternative_scenarios": [],
                 "baseline_comparison": None,
                 "constraint_violations": invalid_errors,
+                "blocked_warehouses": [],
+                "blocked_warehouses_details": [],
+                "permitted_alternative_warehouses": [],
+                "applied_policies": [],
+                "fulfilled_cartons": 0,
+                "unfulfilled_shortage_cartons": 0,
+                "explanation_en": "Invalid redistribution optimization request.",
+                "explanation_fa": "درخواست بهینه‌سازی بازتوزیع نامعتبر است.",
             }
 
-        eligible, violations = _prepare_eligible_sources(request, req_shortage)
+        blocked_map, applied_policies = resolve_blocked_warehouses(
+            request.get("active_policies"),
+            request.get("blocked_warehouses"),
+        )
+        blocked_codes = sorted(blocked_map.keys())
+        blocked_details = _build_blocked_details(blocked_map)
+        allow_partial = _resolve_allow_partial(request, bool(blocked_map))
+
+        eligible, violations = _prepare_eligible_sources(request, req_shortage, blocked_map=blocked_map)
+        permitted_sources = [s for s in eligible if s["warehouse_code"].upper() not in blocked_map]
+        permitted_alternatives = sorted({s["warehouse_code"].upper() for s in permitted_sources if s["effective_max_cartons"] > 0})
         free_cap = int(request.get("destination_free_capacity_cartons", 1_000_000))
-        if free_cap < req_shortage or sum(s["effective_max_cartons"] for s in eligible) < req_shortage:
+        dst = str(request.get("destination_warehouse", "MSH"))
+        sku = str(request.get("product_sku", "PRD-001"))
+
+        total_permitted = sum(s["effective_max_cartons"] for s in permitted_sources)
+        max_achievable = min(total_permitted, free_cap)
+
+        if max_achievable <= 0 or (not allow_partial and max_achievable < req_shortage):
+            exp_en, exp_fa = _build_explanations(
+                dst, sku, req_shortage, 0, req_shortage, "INFEASIBLE",
+                blocked_codes, applied_policies, permitted_alternatives,
+            )
             return {
                 "provider": "greedy_baseline",
                 "solver_status": "INFEASIBLE",
+                "feasibility_status": "INFEASIBLE",
                 "proven_optimal": False,
                 "solve_duration_ms": round((time.perf_counter() - t0) * 1000.0, 3),
                 "recommended_scenario": None,
                 "alternative_scenarios": [],
                 "baseline_comparison": None,
                 "constraint_violations": violations,
+                "blocked_warehouses": blocked_codes,
+                "blocked_warehouses_details": blocked_details,
+                "permitted_alternative_warehouses": permitted_alternatives,
+                "applied_policies": applied_policies,
+                "fulfilled_cartons": 0,
+                "unfulfilled_shortage_cartons": req_shortage,
+                "explanation_en": exp_en,
+                "explanation_fa": exp_fa,
             }
 
-        # Largest stock hub first (traditional manual single-hub preference)
-        ordered = sorted(eligible, key=lambda s: (-s["effective_max_cartons"], s["warehouse_code"]))
-        remaining = req_shortage
+        target_qty = min(req_shortage, max_achievable)
+        # Largest permitted stock hub first (traditional manual single-hub preference)
+        ordered = sorted(permitted_sources, key=lambda s: (-s["effective_max_cartons"], s["warehouse_code"]))
+        remaining = target_qty
         allocations: List[Dict[str, Any]] = []
-        dst = str(request.get("destination_warehouse", "MSH"))
-        sku = str(request.get("product_sku", "PRD-001"))
 
         for src in ordered:
             if remaining <= 0:
@@ -246,9 +399,20 @@ class DeterministicBaselineOptimizationProvider(OptimizationProvider):
             required_shortage=req_shortage,
             allocations=allocations,
         )
+        _assert_no_blocked_allocations(plan, blocked_map)
+        fulfilled = int(plan["fulfilled_cartons"])
+        unfulfilled = max(0, req_shortage - fulfilled)
+        is_partial = fulfilled < req_shortage
+        feas_status = "PARTIAL_FULFILLMENT" if is_partial else "FEASIBLE"
+        solver_status = "PARTIAL" if is_partial else "FEASIBLE"
+        exp_en, exp_fa = _build_explanations(
+            dst, sku, req_shortage, fulfilled, unfulfilled, feas_status,
+            blocked_codes, applied_policies, permitted_alternatives,
+        )
         return {
             "provider": "greedy_baseline",
-            "solver_status": "FEASIBLE",
+            "solver_status": solver_status,
+            "feasibility_status": feas_status,
             "proven_optimal": False,
             "solve_duration_ms": round((time.perf_counter() - t0) * 1000.0, 3),
             "recommended_scenario": plan,
@@ -259,23 +423,56 @@ class DeterministicBaselineOptimizationProvider(OptimizationProvider):
                 "cost_difference_toman": 0,
                 "savings_percent": 0.0,
             },
-            "constraint_violations": [],
+            "constraint_violations": violations if is_partial else [],
+            "blocked_warehouses": blocked_codes,
+            "blocked_warehouses_details": blocked_details,
+            "permitted_alternative_warehouses": permitted_alternatives,
+            "applied_policies": applied_policies,
+            "fulfilled_cartons": fulfilled,
+            "unfulfilled_shortage_cartons": unfulfilled,
+            "explanation_en": exp_en,
+            "explanation_fa": exp_fa,
         }
 
     def optimize_routes(self, request: Dict[str, Any]) -> Dict[str, Any]:
         t0 = time.perf_counter()
         depot = str(request.get("depot_code", "THR-DC"))
+        blocked_map, applied_policies = resolve_blocked_warehouses(
+            request.get("active_policies"),
+            request.get("blocked_warehouses"),
+        )
+        if depot.strip().upper() in blocked_map:
+            pol_codes = ", ".join(p.get("policy_code", "POLICY") for p in blocked_map[depot.strip().upper()])
+            return {
+                "provider": "greedy_baseline",
+                "solver_status": "INFEASIBLE",
+                "feasibility_status": "INFEASIBLE",
+                "proven_optimal": False,
+                "solve_duration_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+                "total_distance_km": 0.0,
+                "total_cost_toman": 0,
+                "routes": [],
+                "blocked_warehouses": sorted(blocked_map.keys()),
+                "applied_policies": applied_policies,
+                "constraint_violations": [
+                    f"Depot warehouse '{depot}' is blocked from outbound dispatch by active mandatory policy ({pol_codes})."
+                ],
+            }
         vehicles = list(request.get("vehicles") or [])
         stops = list(request.get("stops") or [])
         if not vehicles or not stops:
             return {
                 "provider": "greedy_baseline",
                 "solver_status": "INVALID_INPUT",
+                "feasibility_status": "INFEASIBLE",
                 "proven_optimal": False,
                 "solve_duration_ms": round((time.perf_counter() - t0) * 1000.0, 3),
                 "total_distance_km": 0.0,
                 "total_cost_toman": 0,
                 "routes": [],
+                "blocked_warehouses": sorted(blocked_map.keys()),
+                "applied_policies": applied_policies,
+                "constraint_violations": ["Vehicles and stops must be non-empty."],
             }
         total_demand = sum(int(s.get("demand_cartons", 0)) for s in stops)
         total_cap = sum(int(v.get("capacity_cartons", 0)) for v in vehicles)
@@ -357,11 +554,15 @@ class DeterministicBaselineOptimizationProvider(OptimizationProvider):
         return {
             "provider": "greedy_baseline",
             "solver_status": "FEASIBLE",
+            "feasibility_status": "FEASIBLE",
             "proven_optimal": False,
             "solve_duration_ms": round((time.perf_counter() - t0) * 1000.0, 3),
             "total_distance_km": round(grand_dist, 2),
             "total_cost_toman": int(grand_cost),
             "routes": routes,
+            "blocked_warehouses": sorted(blocked_map.keys()),
+            "applied_policies": applied_policies,
+            "constraint_violations": [],
         }
 
     def metadata(self) -> ProviderMetadata:
@@ -379,23 +580,29 @@ class OrToolsOptimizationProvider(OptimizationProvider):
         self,
         eligible: List[Dict[str, Any]],
         required_shortage: int,
+        target_fulfillment: int,
         free_capacity: int,
         destination_warehouse: str,
         product_sku: str,
         time_limit_seconds: float,
         mode: str,
         max_total_vehicles: Optional[int] = None,
+        blocked_map: Optional[Dict[str, List[Dict[str, Any]]]] = None,
     ) -> Tuple[str, bool, Optional[Dict[str, Any]]]:
+        active_blocks = blocked_map or {}
+        permitted_count = sum(1 for s in eligible if s["warehouse_code"].upper() not in active_blocks)
+
         model = cp_model.CpModel()
         qty_vars = []
         veh_vars = []
         used_vars = []
 
         for idx, src in enumerate(eligible):
+            src_code = src["warehouse_code"].upper()
             cap_limit = src["effective_max_cartons"]
-            if mode == "BUFFER_PRESERVING" and len(eligible) > 1:
+            if mode == "BUFFER_PRESERVING" and permitted_count > 1 and src_code not in active_blocks:
                 # Preserve at least 25% of regional transferable stock where feasible
-                if src["effective_max_cartons"] < required_shortage:
+                if src["effective_max_cartons"] < target_fulfillment:
                     cap_limit = max(1, int(math.floor(src["effective_max_cartons"] * 0.72)))
 
             q = model.NewIntVar(0, cap_limit, f"qty_{idx}")
@@ -411,11 +618,17 @@ class OrToolsOptimizationProvider(OptimizationProvider):
             model.Add(q <= v * veh_cap)
             model.Add(q >= (v - 1) * veh_cap + 1).OnlyEnforceIf(u)
 
+            # Hard mandatory policy constraint: blocked warehouses MUST ship zero cartons.
+            if src_code in active_blocks:
+                model.Add(q == 0)
+                model.Add(v == 0)
+                model.Add(u == 0)
+
             qty_vars.append(q)
             veh_vars.append(v)
             used_vars.append(u)
 
-        model.Add(sum(qty_vars) == required_shortage)
+        model.Add(sum(qty_vars) == target_fulfillment)
         model.Add(sum(qty_vars) <= free_capacity)
         if max_total_vehicles is not None:
             model.Add(sum(veh_vars) <= int(max_total_vehicles))
@@ -490,6 +703,7 @@ class OrToolsOptimizationProvider(OptimizationProvider):
             required_shortage=required_shortage,
             allocations=allocations,
         )
+        _assert_no_blocked_allocations(plan, active_blocks)
         return status_str, proven, plan
 
     def optimize_redistribution(self, request: Dict[str, Any]) -> Dict[str, Any]:
@@ -499,13 +713,30 @@ class OrToolsOptimizationProvider(OptimizationProvider):
             return {
                 "provider": "ortools",
                 "solver_status": "INVALID_INPUT",
+                "feasibility_status": "INFEASIBLE",
                 "proven_optimal": False,
                 "solve_duration_ms": round((time.perf_counter() - t0) * 1000.0, 3),
                 "recommended_scenario": None,
                 "alternative_scenarios": [],
                 "baseline_comparison": None,
                 "constraint_violations": invalid_errors,
+                "blocked_warehouses": [],
+                "blocked_warehouses_details": [],
+                "permitted_alternative_warehouses": [],
+                "applied_policies": [],
+                "fulfilled_cartons": 0,
+                "unfulfilled_shortage_cartons": 0,
+                "explanation_en": "Invalid redistribution optimization request.",
+                "explanation_fa": "درخواست بهینه‌سازی بازتوزیع نامعتبر است.",
             }
+
+        blocked_map, applied_policies = resolve_blocked_warehouses(
+            request.get("active_policies"),
+            request.get("blocked_warehouses"),
+        )
+        blocked_codes = sorted(blocked_map.keys())
+        blocked_details = _build_blocked_details(blocked_map)
+        allow_partial = _resolve_allow_partial(request, bool(blocked_map))
 
         # Explicit ultra-low timeout simulation/enforcement check
         time_limit = float(request.get("time_limit_seconds", 5.0))
@@ -513,55 +744,104 @@ class OrToolsOptimizationProvider(OptimizationProvider):
             return {
                 "provider": "ortools",
                 "solver_status": "TIMEOUT",
+                "feasibility_status": "INFEASIBLE",
                 "proven_optimal": False,
                 "solve_duration_ms": round((time.perf_counter() - t0) * 1000.0, 3),
                 "recommended_scenario": None,
                 "alternative_scenarios": [],
                 "baseline_comparison": None,
                 "constraint_violations": ["Solver reached time limit before proving feasibility or optimality."],
+                "blocked_warehouses": blocked_codes,
+                "blocked_warehouses_details": blocked_details,
+                "permitted_alternative_warehouses": [],
+                "applied_policies": applied_policies,
+                "fulfilled_cartons": 0,
+                "unfulfilled_shortage_cartons": req_shortage,
+                "explanation_en": "Solver reached time limit before proving feasibility or optimality.",
+                "explanation_fa": "زمان مجاز حل‌کننده پیش از اثبات امکان‌پذیری به پایان رسید.",
             }
 
-        eligible, diagnostics = _prepare_eligible_sources(request, req_shortage)
+        eligible, diagnostics = _prepare_eligible_sources(request, req_shortage, blocked_map=blocked_map)
+        permitted_sources = [s for s in eligible if s["warehouse_code"].upper() not in blocked_map]
+        permitted_alternatives = sorted({s["warehouse_code"].upper() for s in permitted_sources if s["effective_max_cartons"] > 0})
         free_cap = int(request.get("destination_free_capacity_cartons", 1_000_000))
         dst = str(request.get("destination_warehouse", "MSH"))
         sku = str(request.get("product_sku", "PRD-001"))
         max_total_veh = request.get("max_total_vehicles")
 
-        if free_cap < req_shortage or sum(s["effective_max_cartons"] for s in eligible) < req_shortage:
+        total_permitted_supply = sum(s["effective_max_cartons"] for s in permitted_sources)
+        max_achievable = min(total_permitted_supply, free_cap)
+
+        # Case 3: No feasible permitted supply or partial fulfillment disabled with shortfall
+        if max_achievable <= 0 or (not allow_partial and max_achievable < req_shortage):
+            exp_en, exp_fa = _build_explanations(
+                dst, sku, req_shortage, 0, req_shortage, "INFEASIBLE",
+                blocked_codes, applied_policies, permitted_alternatives,
+            )
             return {
                 "provider": "ortools",
                 "solver_status": "INFEASIBLE",
+                "feasibility_status": "INFEASIBLE",
                 "proven_optimal": False,
                 "solve_duration_ms": round((time.perf_counter() - t0) * 1000.0, 3),
                 "recommended_scenario": None,
                 "alternative_scenarios": [],
                 "baseline_comparison": None,
                 "constraint_violations": diagnostics,
+                "blocked_warehouses": blocked_codes,
+                "blocked_warehouses_details": blocked_details,
+                "permitted_alternative_warehouses": permitted_alternatives,
+                "applied_policies": applied_policies,
+                "fulfilled_cartons": 0,
+                "unfulfilled_shortage_cartons": req_shortage,
+                "explanation_en": exp_en,
+                "explanation_fa": exp_fa,
             }
+
+        # Case 1 (full fulfillment) vs Case 2 (partial fulfillment honoring mandatory policies)
+        is_partial_mode = max_achievable < req_shortage
+        target_fulfillment = max_achievable if is_partial_mode else req_shortage
 
         status_str, proven_opt, recommended = self._solve_cpsat_mode(
             eligible=eligible,
             required_shortage=req_shortage,
+            target_fulfillment=target_fulfillment,
             free_capacity=free_cap,
             destination_warehouse=dst,
             product_sku=sku,
             time_limit_seconds=time_limit,
             mode="MIN_COST",
             max_total_vehicles=max_total_veh,
+            blocked_map=blocked_map,
         )
 
         if recommended is None:
-            violations = diagnostics or ["CP-SAT proved problem infeasible or timed out under vehicle constraints."]
+            violations = diagnostics or ["CP-SAT proved problem infeasible or timed out under vehicle and policy constraints."]
+            exp_en, exp_fa = _build_explanations(
+                dst, sku, req_shortage, 0, req_shortage, "INFEASIBLE",
+                blocked_codes, applied_policies, permitted_alternatives,
+            )
             return {
                 "provider": "ortools",
                 "solver_status": status_str,
+                "feasibility_status": "INFEASIBLE",
                 "proven_optimal": False,
                 "solve_duration_ms": round((time.perf_counter() - t0) * 1000.0, 3),
                 "recommended_scenario": None,
                 "alternative_scenarios": [],
                 "baseline_comparison": None,
                 "constraint_violations": violations,
+                "blocked_warehouses": blocked_codes,
+                "blocked_warehouses_details": blocked_details,
+                "permitted_alternative_warehouses": permitted_alternatives,
+                "applied_policies": applied_policies,
+                "fulfilled_cartons": 0,
+                "unfulfilled_shortage_cartons": req_shortage,
+                "explanation_en": exp_en,
+                "explanation_fa": exp_fa,
             }
+
+        _assert_no_blocked_allocations(recommended, blocked_map)
 
         rec_sig = tuple((a["source_warehouse_code"], a["quantity_cartons"]) for a in recommended["allocations"])
         seen_sigs = {rec_sig}
@@ -571,14 +851,17 @@ class OrToolsOptimizationProvider(OptimizationProvider):
             _, _, alt_plan = self._solve_cpsat_mode(
                 eligible=eligible,
                 required_shortage=req_shortage,
+                target_fulfillment=target_fulfillment,
                 free_capacity=free_cap,
                 destination_warehouse=dst,
                 product_sku=sku,
                 time_limit_seconds=max(0.5, time_limit / 2.0),
                 mode=alt_mode,
                 max_total_vehicles=max_total_veh,
+                blocked_map=blocked_map,
             )
             if alt_plan is not None:
+                _assert_no_blocked_allocations(alt_plan, blocked_map)
                 sig = tuple((a["source_warehouse_code"], a["quantity_cartons"]) for a in alt_plan["allocations"])
                 if sig not in seen_sigs:
                     seen_sigs.add(sig)
@@ -595,6 +878,7 @@ class OrToolsOptimizationProvider(OptimizationProvider):
         baseline_res = DeterministicBaselineOptimizationProvider().optimize_redistribution(request)
         base_plan = baseline_res.get("recommended_scenario")
         if base_plan is not None:
+            _assert_no_blocked_allocations(base_plan, blocked_map)
             base_cost = int(base_plan["total_cost_toman"])
             opt_cost = int(recommended["total_cost_toman"])
             diff = base_cost - opt_cost
@@ -623,15 +907,42 @@ class OrToolsOptimizationProvider(OptimizationProvider):
                 "savings_percent": 0.0,
             }
 
+        fulfilled_cartons = int(recommended["fulfilled_cartons"])
+        unfulfilled_cartons = max(0, req_shortage - fulfilled_cartons)
+        if is_partial_mode:
+            out_solver_status = "PARTIAL"
+            out_feas_status = "PARTIAL_FULFILLMENT"
+            out_proven_opt = False
+            out_violations = diagnostics
+        else:
+            out_solver_status = status_str
+            out_feas_status = "FEASIBLE"
+            out_proven_opt = proven_opt
+            out_violations = []
+
+        exp_en, exp_fa = _build_explanations(
+            dst, sku, req_shortage, fulfilled_cartons, unfulfilled_cartons, out_feas_status,
+            blocked_codes, applied_policies, permitted_alternatives,
+        )
+
         return {
             "provider": "ortools",
-            "solver_status": status_str,
-            "proven_optimal": proven_opt,
+            "solver_status": out_solver_status,
+            "feasibility_status": out_feas_status,
+            "proven_optimal": out_proven_opt,
             "solve_duration_ms": round((time.perf_counter() - t0) * 1000.0, 3),
             "recommended_scenario": recommended,
             "alternative_scenarios": alternatives,
             "baseline_comparison": baseline_comp,
-            "constraint_violations": [],
+            "constraint_violations": out_violations,
+            "blocked_warehouses": blocked_codes,
+            "blocked_warehouses_details": blocked_details,
+            "permitted_alternative_warehouses": permitted_alternatives,
+            "applied_policies": applied_policies,
+            "fulfilled_cartons": fulfilled_cartons,
+            "unfulfilled_shortage_cartons": unfulfilled_cartons,
+            "explanation_en": exp_en,
+            "explanation_fa": exp_fa,
         }
 
     def optimize_routes(self, request: Dict[str, Any]) -> Dict[str, Any]:
@@ -644,14 +955,39 @@ class OrToolsOptimizationProvider(OptimizationProvider):
             return {
                 "provider": "ortools",
                 "solver_status": "INVALID_INPUT",
+                "feasibility_status": "INFEASIBLE",
                 "proven_optimal": False,
                 "solve_duration_ms": 0.0,
                 "total_distance_km": 0.0,
                 "total_cost_toman": 0,
                 "routes": [],
+                "blocked_warehouses": [],
+                "applied_policies": [],
+                "constraint_violations": ["Request payload must be a JSON object."],
             }
 
         depot_code = str(request.get("depot_code", "THR-DC"))
+        blocked_map, applied_policies = resolve_blocked_warehouses(
+            request.get("active_policies"),
+            request.get("blocked_warehouses"),
+        )
+        if depot_code.strip().upper() in blocked_map:
+            pol_codes = ", ".join(p.get("policy_code", "POLICY") for p in blocked_map[depot_code.strip().upper()])
+            return {
+                "provider": "ortools",
+                "solver_status": "INFEASIBLE",
+                "feasibility_status": "INFEASIBLE",
+                "proven_optimal": False,
+                "solve_duration_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+                "total_distance_km": 0.0,
+                "total_cost_toman": 0,
+                "routes": [],
+                "blocked_warehouses": sorted(blocked_map.keys()),
+                "applied_policies": applied_policies,
+                "constraint_violations": [
+                    f"Depot warehouse '{depot_code}' is blocked from outbound dispatch by active mandatory policy ({pol_codes})."
+                ],
+            }
         vehicles = list(request.get("vehicles") or [])
         stops = list(request.get("stops") or [])
         time_limit = float(request.get("time_limit_seconds", 5.0))
@@ -660,11 +996,15 @@ class OrToolsOptimizationProvider(OptimizationProvider):
             return {
                 "provider": "ortools",
                 "solver_status": "INVALID_INPUT",
+                "feasibility_status": "INFEASIBLE",
                 "proven_optimal": False,
                 "solve_duration_ms": round((time.perf_counter() - t0) * 1000.0, 3),
                 "total_distance_km": 0.0,
                 "total_cost_toman": 0,
                 "routes": [],
+                "blocked_warehouses": sorted(blocked_map.keys()),
+                "applied_policies": applied_policies,
+                "constraint_violations": ["Vehicles, stops, and positive time_limit_seconds are required."],
             }
 
         total_demand = sum(max(0, int(s.get("demand_cartons", 0))) for s in stops)
@@ -852,11 +1192,15 @@ class OrToolsOptimizationProvider(OptimizationProvider):
         return {
             "provider": "ortools",
             "solver_status": "FEASIBLE",
+            "feasibility_status": "FEASIBLE",
             "proven_optimal": False,
             "solve_duration_ms": round((time.perf_counter() - t0) * 1000.0, 3),
             "total_distance_km": round(grand_distance_km, 2),
             "total_cost_toman": int(grand_cost_toman),
             "routes": routes_out,
+            "blocked_warehouses": sorted(blocked_map.keys()),
+            "applied_policies": applied_policies,
+            "constraint_violations": [],
         }
 
     def metadata(self) -> ProviderMetadata:

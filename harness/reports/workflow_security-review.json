@@ -1,0 +1,14 @@
+{
+  "workflow": "security-review",
+  "status": "PASSED",
+  "executed_at": "2026-12-20T07:55:24.787992+00:00",
+  "output": {
+    "timestamp": "2026-12-20T07:55:24.787764+00:00",
+    "scanned_files": 409,
+    "critical_count": 0,
+    "high_count": 0,
+    "sovereign_default_ok": true,
+    "passed": true,
+    "findings": []
+  }
+}

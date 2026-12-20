@@ -40,6 +40,7 @@ public class OperationalQueryService {
     private final SimulationStateRepository simulationStateRepository;
     private final AuditService auditService;
     private final PulseRouteProperties properties;
+    private final PolicyEnforcementService policyEnforcementService;
 
     public OperationalQueryService(
             WarehouseRepository warehouseRepository,
@@ -56,7 +57,8 @@ public class OperationalQueryService {
             RecommendationRepository recommendationRepository,
             SimulationStateRepository simulationStateRepository,
             AuditService auditService,
-            PulseRouteProperties properties
+            PulseRouteProperties properties,
+            PolicyEnforcementService policyEnforcementService
     ) {
         this.warehouseRepository = warehouseRepository;
         this.productCategoryRepository = productCategoryRepository;
@@ -73,6 +75,7 @@ public class OperationalQueryService {
         this.simulationStateRepository = simulationStateRepository;
         this.auditService = auditService;
         this.properties = properties;
+        this.policyEnforcementService = policyEnforcementService;
     }
 
     @Transactional(readOnly = true)
@@ -499,6 +502,9 @@ public class OperationalQueryService {
                 .orElseThrow(() -> new EntityNotFoundException("Customer", customerCode));
         Product product = productRepository.findBySku(productSku)
                 .orElseThrow(() -> new EntityNotFoundException("Product", productSku));
+
+        // Authoritative policy check with epoch fence lock BEFORE locking/deducting inventory
+        policyEnforcementService.assertOutboundAllowed(warehouseCode, "CUSTOMER_ORDER", true);
 
         InventoryItem inv = inventoryItemRepository.findByWarehouseCodeAndProductSkuForUpdate(warehouseCode, productSku)
                 .orElseThrow(() -> new EntityNotFoundException("InventoryItem", warehouseCode + "/" + productSku));

@@ -33,6 +33,7 @@ BILINGUAL_CONCEPT_GROUPS: List[Tuple[str, ...]] = [
     ("promotion", "seasonal", "nowruz", "ramadan", "surge", "multiplier", "فصلی", "نوروز", "رمضان", "کمپین", "اوج"),
     ("sla", "otif", "penalty", "tier", "customer", "priority", "خدمات", "جریمه", "مشتری", "اولویت", "فروشگاه"),
     ("cost", "toman", "savings", "optimal", "optimize", "تومان", "صرفه‌جویی", "بهینه", "بهینه‌سازی"),
+    ("prohibit", "prohibited", "block", "blocked", "embargo", "forbidden", "outbound", "ممنوع", "ممنوعیت", "خارج نشود", "خروج کالا", "مسدود"),
 ]
 
 TOKEN_RE = re.compile(r"[a-zA-Z0-9_\-]+|[\u0600-\u06FF]+")
@@ -93,6 +94,9 @@ class LocalMultilingualEmbeddingProvider(EmbeddingProvider):
 
         # 1. Cross-lingual concept alignment (high weight in first 64 slots)
         concept_slots = min(64, self._dim)
+        for key, g_idx in self._concept_lookup.items():
+            if " " in key and key in norm_text:
+                vec[g_idx % concept_slots] += 3.5
         for tok in tokens:
             group_idx = self._concept_lookup.get(tok)
             if group_idx is not None:

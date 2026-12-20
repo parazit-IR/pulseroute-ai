@@ -1,197 +1,142 @@
 {
-  "mission_id": "pulseroute-ai-v1.0",
-  "updated_at": "2026-12-15T14:29:26.517435+00:00",
+  "mission_id": "pulseroute-ai-v1.0.1",
+  "updated_at": "2026-12-20T07:57:01.942038+00:00",
   "tasks": [
     {
       "id": "P0-T01",
       "phase": "PHASE_0",
-      "title": "Bootstrap mission persistence, harness, supervisor, agents, workflows, and ADRs",
-      "role": "Mission Orchestrator",
+      "title": "Reproduce RAG-to-policy defect with failing tests and deliver root cause report & ADR-006",
+      "role": "Architecture and Root Cause Analysis Agent",
       "status": "DONE",
       "dependencies": [],
       "acceptance_criteria": [
-        "All .mission/ files schema-validated and persisted atomically",
-        "19 agent specs and 20 workflow definitions created",
-        "Engineering harness & agy supervisor pass unit and recovery tests",
-        "Runner scripts (run-mission, resume-mission, checkpoint, mission-status, recovery) tested"
+        "Complete lifecycle traced with exact files, classes, methods, and line numbers",
+        "Failing Python and Java reproduction tests prove defect before fix",
+        ".mission/reports/RAG-POLICY-ROOT-CAUSE.md answers all 12 lifecycle questions",
+        "docs/adr/ADR-006-deterministic-organizational-policy-engine.md written and indexed"
       ],
-      "verification_command": "python3 -m unittest discover -s harness/tests -v"
+      "verification_command": "python3 -m harness.cli status"
     },
     {
       "id": "P1-T01",
       "phase": "PHASE_1",
-      "title": "Define Hexagonal boundaries, OpenAPI & Python API contracts, and 15+ Pluggable Provider ports",
-      "role": "Software Architect Agent",
+      "title": "Implement Flyway V3 schema, structured Policy Engine, dynamic warehouse resolution, extraction, versioning, and conflict detection",
+      "role": "Java Backend Agent",
       "status": "DONE",
       "dependencies": [
         "P0-T01"
       ],
       "acceptance_criteria": [
-        "All 15 required provider interfaces defined without vendor leakage",
-        "OpenAPI v1 contract covering all 18 /api/v1/* endpoint groups",
-        "Java <-> Python internal typed DTO contracts defined"
+        "V3__organizational_policy_engine.sql defines organizational_policies, organizational_policy_versions, policy_epoch_fence, and alters recommendations and optimization_scenarios",
+        "Zero hardcoded Tehran/Semnan names in policy enforcement logic",
+        "Persian and English extraction produces DRAFT candidates requiring authorized activation",
+        "Conflict detection, versioning, and immutable audit history enforced"
       ],
-      "verification_command": "python3 -m harness.cli status"
+      "verification_command": "mvn -f backend/pom.xml test -o"
     },
     {
-      "id": "P1-T02",
-      "phase": "PHASE_1",
-      "title": "Provision PostgreSQL 16 (pgvector) & Redis infrastructure, Flyway migrations, and Spring Boot / FastAPI / React skeletons",
-      "role": "Database Engineering Agent",
+      "id": "P3-T01",
+      "phase": "PHASE_3",
+      "title": "Implement OR-Tools hard outbound constraints, partial fulfillment, infeasibility reporting, and policy metadata",
+      "role": "OR-Tools Optimization Agent",
+      "status": "DONE",
+      "dependencies": [
+        "P0-T01"
+      ],
+      "acceptance_criteria": [
+        "Blocked warehouses have hard CP-SAT qty==0, veh==0, used==0 constraints",
+        "Supports FEASIBLE, PARTIAL_FULFILLMENT, and INFEASIBLE without relaxing mandatory policies",
+        "Returns blocked_warehouses, permitted_alternative_warehouses, applied_policies, unfulfilled_shortage_cartons, and bilingual explanations",
+        "Blocked depot rejected in VRP route optimization"
+      ],
+      "verification_command": "ai-service/.venv/bin/pytest ai-service/tests/test_optimization.py -q"
+    },
+    {
+      "id": "P4-T01",
+      "phase": "PHASE_4",
+      "title": "Implement independent Java backend enforcement, policy epoch fencing, cache invalidation, fail-closed handling, and reservation release",
+      "role": "Java Backend Agent",
       "status": "DONE",
       "dependencies": [
         "P1-T01"
       ],
       "acceptance_criteria": [
-        "PostgreSQL 16 with pgvector and Redis running and healthy",
-        "Flyway migrations execute cleanly across all 19 domain modules",
-        "Java 21 Spring Boot, Python 3.12 FastAPI venv, and React/TS Vite projects compile cleanly"
+        "Mandatory policies enforced independently at recommendation creation, submission, reservation, approval/execution, orders, VRP, and direct APIs",
+        "HTTP 422 WAREHOUSE_OUTBOUND_BLOCKED, 409 POLICY_CONFLICT, 503 POLICY_REPOSITORY_UNAVAILABLE returned",
+        "policy_epoch_fence PESSIMISTIC_WRITE serializes policy activation vs outbound execution",
+        "Stale cache evicted via epoch verification; pending recommendations invalidated and ACTIVE reservations released on policy activation"
       ],
-      "verification_command": "mvn -f backend/pom.xml test-compile"
-    },
-    {
-      "id": "P2-T01",
-      "phase": "PHASE_2",
-      "title": "Implement reproducible Iranian FMCG synthetic data engine, ClockProvider simulator, and core operational domain services",
-      "role": "Data Engineering Agent",
-      "status": "DONE",
-      "dependencies": [
-        "P1-T02"
-      ],
-      "acceptance_criteria": [
-        "1 Central DC + 12 Iranian cities, 100 products, 20 categories, 500 customers, 50 vehicles, >=365 days sales",
-        "Inventory conservation invariant and simulated clock controls (start/pause/advance/replay/reset/reseed) verified",
-        "CSV import and generic REST data provider adapters implemented and tested"
-      ],
-      "verification_command": "ai-service/.venv/bin/pytest ai-service/tests/test_synthetic_data.py -q"
-    },
-    {
-      "id": "P3-T01",
-      "phase": "PHASE_3",
-      "title": "Implement genuine LightGBM demand forecasting pipeline, baselines, chronological backtesting, and stockout prediction",
-      "role": "Machine Learning Agent",
-      "status": "DONE",
-      "dependencies": [
-        "P2-T01"
-      ],
-      "acceptance_criteria": [
-        "Real LightGBM trained on chronological splits with lag/rolling/calendar/promo features and zero leakage",
-        "24h, 7d, and 30d forecasts + MAE, RMSE, WAPE compared honestly against seasonal moving-average baseline",
-        "Stockout risk, uncertainty bounds, model persistence, versioning, and degradation checks verified"
-      ],
-      "verification_command": "ai-service/.venv/bin/pytest ai-service/tests/test_forecasting.py -q"
-    },
-    {
-      "id": "P4-T01",
-      "phase": "PHASE_4",
-      "title": "Implement Google OR-Tools CP-SAT redistribution, vehicle allocation, Routing solver VRP, and Mashhad acceptance fixture",
-      "role": "Operations Research Agent",
-      "status": "DONE",
-      "dependencies": [
-        "P2-T01"
-      ],
-      "acceptance_criteria": [
-        "Mashhad shortage fixture produces 2,500 Semnan + 700 Tehran = 14,200,000 Toman vs 19,200,000 Toman baseline (5,000,000 Toman savings)",
-        "Cost-focused and service-level-focused multi-scenario comparison + VRP routing solver",
-        "Explicit OPTIMAL, FEASIBLE, INFEASIBLE, TIMEOUT, INVALID_INPUT handling"
-      ],
-      "verification_command": "ai-service/.venv/bin/pytest ai-service/tests/test_optimization.py -q"
-    },
-    {
-      "id": "P5-T01",
-      "phase": "PHASE_5",
-      "title": "Implement bilingual RAG knowledge base (pgvector + local embeddings) and controlled 13-step AI Agent with Ollama qwen2.5:7b",
-      "role": "LLM and Agent Engineering Agent",
-      "status": "DONE",
-      "dependencies": [
-        "P3-T01",
-        "P4-T01"
-      ],
-      "acceptance_criteria": [
-        "9 synthetic SOP policy domains indexed in Persian & English with pgvector and in-memory test store",
-        "12 typed tools, prompt-injection guardrails, deterministic numerical fact verification, and tool audit traces",
-        "DEMO (MockLlmProvider), LOCAL-AI (live Ollama qwen2.5:7b), and TEST profiles verified"
-      ],
-      "verification_command": "ai-service/.venv/bin/pytest ai-service/tests/test_agent_and_rag.py -q"
+      "verification_command": "mvn -f backend/pom.xml test -o"
     },
     {
       "id": "P6-T01",
       "phase": "PHASE_6",
-      "title": "Implement bilingual Persian RTL / English LTR React dashboard across all 17 operational pages with offline MapLibre & Recharts",
-      "role": "Frontend Engineering Agent",
+      "title": "Integrate authoritative policies independently of RAG in AI Agent, harden prompt-injection guardrails, and fix Persian RAG embeddings",
+      "role": "Python AI and RAG Agent",
       "status": "DONE",
       "dependencies": [
-        "P5-T01"
+        "P3-T01"
       ],
       "acceptance_criteria": [
-        "All 17 required operational pages implemented and wired to real Spring Boot /api/v1/* APIs",
-        "Persian RTL and English LTR toggle with local typography, Toman/Rial formatting, and offline Iran GeoJSON map",
-        "Active AI profile badge (DEMO / LOCAL-AI / TEST) and simulated clock displayed clearly"
+        "get_active_policies tool runs before optimization and independently of RAG retrieval",
+        "POL-EMB-010 seeded and custom docs survive profile switches",
+        "RAG failure or LLM outage never bypasses mandatory policy enforcement",
+        "Retrieved RAG snippets isolated as untrusted data; Persian numerals validated in numerical fact check"
       ],
-      "verification_command": "npm --prefix frontend run build"
+      "verification_command": "ai-service/.venv/bin/pytest ai-service/tests/test_agent_and_rag.py -q"
     },
     {
       "id": "P7-T01",
       "phase": "PHASE_7",
-      "title": "Implement and verify 8-state Human-in-the-Loop approval workflow, inventory reservations, and immutable audit logs",
-      "role": "Backend Engineering Agent",
+      "title": "Update React Dashboard for Knowledge Base policy lifecycle, Optimization feasibility/blocked hubs, Approvals invalidation, and dynamic Dashboard banner",
+      "role": "React Frontend Agent",
       "status": "DONE",
       "dependencies": [
-        "P5-T01",
-        "P6-T01"
+        "P1-T01",
+        "P4-T01"
       ],
       "acceptance_criteria": [
-        "DRAFT -> PENDING_APPROVAL -> APPROVED -> EXECUTING -> EXECUTED (+ REJECTED, FAILED, CANCELLED) enforced",
-        "AI recommendations cannot self-approve; RBAC enforces LOGISTICS_MANAGER/ADMIN role for approval",
-        "Inventory reservations and optimistic version checks prevent concurrent overselling or duplicate execution"
+        "KnowledgePage shows complete doc content, extracted policies, classification, status, version, affected warehouses, and lifecycle actions",
+        "OptimizationPage displays feasibility badge, blocked warehouses, Persian/English exclusion reason, alternatives, shortage, and applied policies",
+        "ApprovalsPage flags invalidated recommendations and disables Approve & Execute",
+        "DashboardPage removes hardcoded Semnan/Tehran banner and dynamically reflects active policies in RTL/LTR"
       ],
-      "verification_command": "mvn -f backend/pom.xml test"
+      "verification_command": "npm --prefix frontend run build"
     },
     {
       "id": "P8-T01",
       "phase": "PHASE_8",
-      "title": "Execute comprehensive QA across all 17 testing layers, 14 negative cases, and Playwright live E2E journeys with screenshots",
-      "role": "QA Automation Agent",
+      "title": "Implement and execute all 24 mandatory regression, integration, security, concurrency, and Playwright E2E scenarios",
+      "role": "QA and Regression Testing Agent",
       "status": "DONE",
       "dependencies": [
+        "P3-T01",
+        "P4-T01",
+        "P6-T01",
         "P7-T01"
       ],
       "acceptance_criteria": [
-        "Backend JUnit/Testcontainers, Python pytest, Java-Python contract, provider interchangeability, and frontend tests pass",
-        "Playwright E2E verifies full Mashhad crisis journey, RTL/LTR views, approval flow, and saves dashboard screenshots",
-        "All 14 mandatory negative cases tested and documented in QA_REPORT.md"
+        "Both P0 reproduction tests pass after fix",
+        "All 24 mandatory scenarios covered across Python, Java, Security/Concurrency, and verification script",
+        "Before/after optimization comparison report generated",
+        "Playwright E2E spec extended for policy enforcement screens"
       ],
-      "verification_command": "npx --prefix tests/e2e playwright test"
+      "verification_command": "ai-service/.venv/bin/pytest ai-service/tests -q"
     },
     {
       "id": "P9-T01",
       "phase": "PHASE_9",
-      "title": "Verify RBAC & sovereign security profile, Prometheus/Grafana observability, and execute honest performance benchmarks",
-      "role": "Security Engineering Agent",
+      "title": "Run full quality gates, update documentation, tag v1.0.1, and package pulseroute-ai-v1.0.1.zip with SHA-256",
+      "role": "Release Manager Agent",
       "status": "DONE",
       "dependencies": [
         "P8-T01"
       ],
       "acceptance_criteria": [
-        "Secret scan, dependency vulnerability & license inventory, RBAC/prompt-injection/offline-network tests pass",
-        "Micrometer & FastAPI Prometheus metrics + Correlation-IDs + Grafana dashboard verified",
-        "Actual API, LightGBM, and OR-Tools latencies benchmarked and recorded in PERFORMANCE_REPORT.md & SECURITY_REPORT.md"
-      ],
-      "verification_command": "python3 -m harness.cli security-scan"
-    },
-    {
-      "id": "P10-T01",
-      "phase": "PHASE_10",
-      "title": "Validate Docker Compose deployment, verify all 24 release documents, tag v1.0.0, and package pulseroute-ai-v1.0.0.zip",
-      "role": "Release Manager Agent",
-      "status": "DONE",
-      "dependencies": [
-        "P9-T01"
-      ],
-      "acceptance_criteria": [
-        "Docker images build, stack starts healthy, containerized smoke & offline sovereignty tests pass",
-        "All 24 mandatory documentation & evaluation reports verified against actual system behavior",
-        "Local Git tag v1.0.0, pulseroute-ai-v1.0.0.zip, SHA-256 checksum, and STATE.json=COMPLETED finalized"
+        "All runnable unit, integration, build, security, and harness gates pass",
+        "Environmental gaps (if Docker/Postgres daemon unavailable) honestly documented",
+        ".mission/reports/POLICY-ENFORCEMENT-VERIFICATION.md and release docs updated",
+        "v1.0.0 release preserved untouched; v1.0.1 Git tag, ZIP, and SHA-256 created and verified"
       ],
       "verification_command": "python3 -m harness.cli workflow run --name release-validation"
     }

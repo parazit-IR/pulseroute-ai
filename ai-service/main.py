@@ -18,6 +18,7 @@ if str(AI_SERVICE_DIR) not in sys.path:
     sys.path.insert(0, str(AI_SERVICE_DIR))
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel, Field
 
@@ -28,6 +29,13 @@ from forecasting.anomaly import IsolationForestAnomalyProvider, StatisticalZScor
 from forecasting.models import LightGbmForecastProvider, SeasonalMovingAverageForecastProvider
 from forecasting.risk import assess_stockout_risk
 from optimization.solver import DeterministicBaselineOptimizationProvider, OrToolsOptimizationProvider
+from policy.engine import (
+    InMemoryPolicyRepository,
+    PolicyRepositoryUnavailableError,
+    PostgresPolicyRepository,
+    detect_policy_conflicts,
+    extract_candidate_policies,
+)
 from providers.data_providers import ParsianPakhshSimulator
 from providers.network_guard import SovereignNetworkGuard, SovereignNetworkPolicyError, enforce_no_proxy_env
 from rag.embeddings import DeterministicTestEmbeddingProvider, LocalMultilingualEmbeddingProvider
@@ -135,6 +143,9 @@ class RedistributionRequest(BaseModel):
     time_limit_seconds: float = 5.0
     cold_chain_required: bool = False
     sources: List[RedistributionSourceSpec]
+    blocked_warehouses: List[str] = Field(default_factory=list)
+    active_policies: List[Dict[str, Any]] = Field(default_factory=list)
+    allow_partial_fulfillment: bool = True
 
 
 class RoutesOptimizationRequest(BaseModel):
@@ -143,6 +154,16 @@ class RoutesOptimizationRequest(BaseModel):
     stops: List[Dict[str, Any]]
     time_limit_seconds: float = 5.0
     max_route_distance_km: float = 1200.0
+    blocked_warehouses: List[str] = Field(default_factory=list)
+    active_policies: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class PolicyExtractRequest(BaseModel):
+    text: str
+    warehouses: List[Dict[str, Any]] = Field(default_factory=list)
+    source_document_code: Optional[str] = None
+    source_document_version: str = "1.0"
+    existing_policies: List[Dict[str, Any]] = Field(default_factory=list)
 
 
 class RagIngestRequest(BaseModel):
@@ -197,6 +218,7 @@ class AiServiceRuntime:
         self.optimization_provider = self._build_optimization_provider(os.environ.get("APP_OPTIMIZATION_PROVIDER", "ortools"))
         self.embedding_provider = self._build_embedding_provider(os.environ.get("APP_EMBEDDING_PROVIDER", "local_multilingual"))
         self.vector_store_provider = self._build_vector_store_provider(os.environ.get("APP_VECTOR_STORE_PROVIDER", "in_memory"))
+        self.policy_repository = self._build_policy_repository(os.environ.get("APP_POLICY_STORE_PROVIDER", "in_memory"))
 
         default_llm = "ollama" if self.profile == "LOCAL-AI" else os.environ.get("APP_LLM_PROVIDER", "mock")
         self.llm_provider = self._build_llm_provider(default_llm, model_name=self.llm_model)
@@ -216,6 +238,7 @@ class AiServiceRuntime:
             forecast_provider=self.forecast_provider,
             anomaly_provider=self.anomaly_provider,
             optimization_provider=self.optimization_provider,
+            policy_repository=self.policy_repository,
         )
         self.orchestrator = OperationalAgentOrchestrator(
             tool_registry=self.tool_registry,
@@ -253,6 +276,12 @@ class AiServiceRuntime:
             return PgVectorStoreProvider()
         return InMemoryVectorStoreProvider()
 
+    def _build_policy_repository(self, name: str):
+        norm = name.strip().lower().replace("-", "_")
+        if norm == "postgres":
+            return PostgresPolicyRepository()
+        return InMemoryPolicyRepository()
+
     def _build_llm_provider(
         self,
         name: str,
@@ -286,6 +315,7 @@ class AiServiceRuntime:
                 "llm_model": getattr(self.llm_provider, "model_name", self.llm_model),
                 "embedding": self.embedding_provider.metadata().name,
                 "vector_store": self.vector_store_provider.metadata().name,
+                "policy_store": "postgres" if isinstance(self.policy_repository, PostgresPolicyRepository) else "in_memory",
             },
         }
 
@@ -447,9 +477,66 @@ def anomaly_detect(req: AnomalyDetectRequest) -> Dict[str, Any]:
     }
 
 
+def _merge_active_policies(caller_policies: Optional[List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
+    repo_policies = list(runtime.policy_repository.list_active_policies())
+    merged: List[Dict[str, Any]] = []
+    seen: set[tuple[str, int]] = set()
+    for pol in (*repo_policies, *(caller_policies or [])):
+        if not isinstance(pol, dict):
+            continue
+        code = str(pol.get("policy_code", ""))
+        try:
+            ver = int(pol.get("policy_version", pol.get("version", 1)) or 1)
+        except (TypeError, ValueError):
+            ver = 1
+        key = (code, ver)
+        if code and key in seen:
+            continue
+        if code:
+            seen.add(key)
+        merged.append(dict(pol))
+    return merged
+
+
+def _policy_unavailable_response(exc: PolicyRepositoryUnavailableError) -> JSONResponse:
+    return JSONResponse(
+        status_code=503,
+        content={
+            "code": "POLICY_REPOSITORY_UNAVAILABLE",
+            "message": str(exc),
+        },
+    )
+
+
+@app.post("/internal/v1/policies/extract")
+def policies_extract(req: PolicyExtractRequest):
+    warehouses = req.warehouses or runtime.simulator.generate()["warehouses"]
+    candidates = extract_candidate_policies(
+        text=req.text,
+        warehouses=warehouses,
+        source_document_code=req.source_document_code,
+        source_document_version=req.source_document_version,
+    )
+    try:
+        active_existing = _merge_active_policies(req.existing_policies)
+    except PolicyRepositoryUnavailableError as exc:
+        return _policy_unavailable_response(exc)
+    conflicts = detect_policy_conflicts([*active_existing, *candidates])
+    return {
+        "candidates": candidates,
+        "conflicts": conflicts,
+        "auto_activated": False,
+    }
+
+
 @app.post("/internal/v1/optimization/redistribute")
-def optimization_redistribute(req: RedistributionRequest) -> Dict[str, Any]:
-    res = runtime.optimization_provider.optimize_redistribution(req.model_dump())
+def optimization_redistribute(req: RedistributionRequest):
+    try:
+        payload = req.model_dump()
+        payload["active_policies"] = _merge_active_policies(req.active_policies)
+    except PolicyRepositoryUnavailableError as exc:
+        return _policy_unavailable_response(exc)
+    res = runtime.optimization_provider.optimize_redistribution(payload)
     OPTIMIZATION_RUNS_TOTAL.labels(
         kind="redistribute",
         solver_status=str(res.get("solver_status", "UNKNOWN")),
@@ -458,8 +545,13 @@ def optimization_redistribute(req: RedistributionRequest) -> Dict[str, Any]:
 
 
 @app.post("/internal/v1/optimization/routes")
-def optimization_routes(req: RoutesOptimizationRequest) -> Dict[str, Any]:
-    res = runtime.optimization_provider.optimize_routes(req.model_dump())
+def optimization_routes(req: RoutesOptimizationRequest):
+    try:
+        payload = req.model_dump()
+        payload["active_policies"] = _merge_active_policies(req.active_policies)
+    except PolicyRepositoryUnavailableError as exc:
+        return _policy_unavailable_response(exc)
+    res = runtime.optimization_provider.optimize_routes(payload)
     OPTIMIZATION_RUNS_TOTAL.labels(
         kind="routes",
         solver_status=str(res.get("solver_status", "UNKNOWN")),
@@ -495,14 +587,19 @@ def rag_retrieve(req: RagRetrieveRequest) -> Dict[str, Any]:
 
 
 @app.post("/internal/v1/agent/assist")
-def agent_assist(req: AgentAssistRequest) -> Dict[str, Any]:
-    res = runtime.orchestrator.assist(
-        question=req.question,
-        language=req.language,
-        user_id=req.user_id,
-        user_role=req.user_role,
-        context=req.context,
-    )
+def agent_assist(req: AgentAssistRequest):
+    try:
+        merged_context = dict(req.context or {})
+        merged_context["active_policies"] = _merge_active_policies(merged_context.get("active_policies"))
+        res = runtime.orchestrator.assist(
+            question=req.question,
+            language=req.language,
+            user_id=req.user_id,
+            user_role=req.user_role,
+            context=merged_context,
+        )
+    except PolicyRepositoryUnavailableError as exc:
+        return _policy_unavailable_response(exc)
     AGENT_QUERIES_TOTAL.labels(
         intent=str(res.get("intent", "UNKNOWN")),
         profile=str(res.get("operating_profile", runtime.profile)),

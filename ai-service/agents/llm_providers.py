@@ -83,16 +83,36 @@ class MockLlmProvider(LlmProvider):
         cite_fa: str,
     ) -> str:
         opt = tool_results.get("run_redistribution_optimization", {})
+        pol_tool = tool_results.get("get_active_policies", {})
         rec = opt.get("recommended_scenario") or {}
         base = opt.get("baseline_comparison") or {}
         allocs = rec.get("allocations", [])
-        dst = (proposal or {}).get("destination_warehouse") or "MSH"
-        sku = (proposal or {}).get("product_sku") or "PRD-001"
+        dst = (proposal or {}).get("destination_warehouse") or rec.get("destination_warehouse") or "MSH"
+        sku = (proposal or {}).get("product_sku") or rec.get("product_sku") or "PRD-001"
         total_cost = int(rec.get("total_cost_toman", 0))
         base_cost = int(base.get("baseline_cost_toman", 0))
         savings = int(base.get("cost_difference_toman", 0))
         savings_pct = float(base.get("savings_percent", 0.0))
-        status = opt.get("solver_status", "OPTIMAL")
+        status = str(opt.get("solver_status", "OPTIMAL"))
+        feas_status = str(opt.get("feasibility_status", "FEASIBLE"))
+        blocked_whs: List[str] = list(opt.get("blocked_warehouses") or pol_tool.get("blocked_warehouses") or [])
+        applied_pols: List[Dict[str, Any]] = list(opt.get("applied_policies") or pol_tool.get("applied_policies") or [])
+        permitted_alts: List[str] = list(opt.get("permitted_alternative_warehouses") or [])
+        fulfilled = int(opt.get("fulfilled_cartons", rec.get("fulfilled_cartons", 0)))
+        unfulfilled = int(opt.get("unfulfilled_shortage_cartons", rec.get("unfulfilled_cartons", 0)))
+
+        policy_labels_en = [
+            f"{p.get('policy_code')} v{p.get('policy_version', 1)}"
+            + (f" (src: {p.get('source_document_code')})" if p.get("source_document_code") else "")
+            for p in applied_pols
+            if p.get("policy_code")
+        ]
+        policy_labels_fa = [
+            f"{p.get('policy_code')} نسخه {p.get('policy_version', 1)}"
+            + (f" (سند: {p.get('source_document_code')})" if p.get("source_document_code") else "")
+            for p in applied_pols
+            if p.get("policy_code")
+        ]
 
         if lang == "fa":
             alloc_parts = [
@@ -100,32 +120,77 @@ class MockLlmProvider(LlmProvider):
                 f"(هزینه {int(a['total_cost_toman']):,} تومان)"
                 for a in allocs
             ]
-            alloc_summary = " و ".join(alloc_parts) if alloc_parts else "بدون تخصیص"
-            return (
-                f"تحلیل بهینه‌سازی ریاضی (OR-Tools CP-SAT، وضعیت {status}) برای جبران کمبود کالای {sku} "
-                f"در انبار {dst} انجام شد.\n"
-                f"• برنامه پیشنهادی بهینه: {alloc_summary}.\n"
-                f"• هزینه کل بهینه: {total_cost:,} تومان در مقایسه با هزینه مبنا {base_cost:,} تومان "
-                f"(صرفه‌جویی {savings:,} تومان معادل {savings_pct:.2f}٪).\n"
-                f"• مستندات سیاست مرتبط: [{cite_fa}].\n"
-                f"• هشدار حاکمیتی: این پیشنهاد صرفاً جنبه مشاوره‌ای دارد و اجرای آن مستلزم تأیید انسانی مدیر لجستیک است (requires_human_approval=true)."
+            alloc_summary = " و ".join(alloc_parts) if alloc_parts else "بدون تخصیص مجاز"
+            lines_fa = [
+                f"تحلیل بهینه‌سازی ریاضی (OR-Tools CP-SAT، وضعیت {status} / {feas_status}) برای جبران کمبود کالای {sku} در انبار {dst} انجام شد."
+            ]
+            if blocked_whs:
+                blocked_str_fa = "، ".join(blocked_whs)
+                pol_str_fa = "، ".join(policy_labels_fa) if policy_labels_fa else "سیاست فعال"
+                alt_str_fa = "، ".join(permitted_alts) if permitted_alts else "هیچ انبار مجازی"
+                lines_fa.append(
+                    f"• انبارهای مسدودشده: به دلیل فعال بودن قانون سازمانی ممنوعیت خروج کالا، انبارهای [{blocked_str_fa}] "
+                    f"توسط [{pol_str_fa}] از تخصیص خروجی حذف شدند. انبارهای جایگزین مجاز: [{alt_str_fa}]."
+                )
+            lines_fa.append(f"• برنامه پیشنهادی بهینه: {alloc_summary}.")
+            if feas_status == "INFEASIBLE":
+                lines_fa.append(
+                    f"• وضعیت تأمین: غیرقابل تأمین (INFEASIBLE). مقدار تأمین‌شده: 0 کارتن؛ کسری باقی‌مانده: {unfulfilled:,} کارتن."
+                )
+            elif feas_status == "PARTIAL_FULFILLMENT":
+                lines_fa.append(
+                    f"• وضعیت تأمین: تأمین جزئی (PARTIAL_FULFILLMENT). مقدار تأمین‌شده: {fulfilled:,} کارتن؛ "
+                    f"کسری باقی‌مانده: {unfulfilled:,} کارتن. هزینه کل: {total_cost:,} تومان."
+                )
+            else:
+                lines_fa.append(
+                    f"• هزینه کل بهینه: {total_cost:,} تومان در مقایسه با هزینه مبنا {base_cost:,} تومان "
+                    f"(صرفه‌جویی {savings:,} تومان معادل {savings_pct:.2f}٪)."
+                )
+            lines_fa.append(f"• مستندات سیاست مرتبط: [{cite_fa}].")
+            lines_fa.append(
+                "• هشدار حاکمیتی: این پیشنهاد صرفاً جنبه مشاوره‌ای دارد و اجرای آن مستلزم تأیید انسانی مدیر لجستیک است (requires_human_approval=true)."
             )
+            return "\n".join(lines_fa)
 
         alloc_parts_en = [
             f"{int(a['quantity_cartons']):,} cartons from {a['source_warehouse_code']} "
             f"({int(a['total_cost_toman']):,} Toman)"
             for a in allocs
         ]
-        alloc_summary_en = " + ".join(alloc_parts_en) if alloc_parts_en else "no feasible allocations"
-        return (
-            f"Mathematical redistribution optimization (OR-Tools CP-SAT, status {status}) completed for "
-            f"{sku} shortage at {dst}.\n"
-            f"- Optimal plan: {alloc_summary_en}.\n"
-            f"- Total optimal cost: {total_cost:,} Toman vs baseline {base_cost:,} Toman "
-            f"(savings: {savings:,} Toman, {savings_pct:.2f}%).\n"
-            f"- Policy citations: [{cite_en}].\n"
-            f"- Governance: Proposal drafted in advisory mode only; human manager approval is mandatory (requires_human_approval=true)."
+        alloc_summary_en = " + ".join(alloc_parts_en) if alloc_parts_en else "no permitted feasible allocations"
+        lines_en = [
+            f"Mathematical redistribution optimization (OR-Tools CP-SAT, status {status} / {feas_status}) completed for "
+            f"{sku} shortage at {dst}."
+        ]
+        if blocked_whs:
+            blocked_str_en = ", ".join(blocked_whs)
+            pol_str_en = ", ".join(policy_labels_en) if policy_labels_en else "active mandatory policy"
+            alt_str_en = ", ".join(permitted_alts) if permitted_alts else "none"
+            lines_en.append(
+                f"- Blocked warehouses: [{blocked_str_en}] excluded by mandatory policy [{pol_str_en}]. "
+                f"Permitted alternative warehouses: [{alt_str_en}]."
+            )
+        lines_en.append(f"- Optimal plan: {alloc_summary_en}.")
+        if feas_status == "INFEASIBLE":
+            lines_en.append(
+                f"- Fulfillment status: INFEASIBLE. Fulfilled: 0 cartons; remaining unfulfilled shortage: {unfulfilled:,} cartons."
+            )
+        elif feas_status == "PARTIAL_FULFILLMENT":
+            lines_en.append(
+                f"- Fulfillment status: PARTIAL_FULFILLMENT. Fulfilled: {fulfilled:,} cartons; "
+                f"remaining unfulfilled shortage: {unfulfilled:,} cartons. Total cost: {total_cost:,} Toman."
+            )
+        else:
+            lines_en.append(
+                f"- Total optimal cost: {total_cost:,} Toman vs baseline {base_cost:,} Toman "
+                f"(savings: {savings:,} Toman, {savings_pct:.2f}%)."
+            )
+        lines_en.append(f"- Policy citations: [{cite_en}].")
+        lines_en.append(
+            "- Governance: Proposal drafted in advisory mode only; human manager approval is mandatory (requires_human_approval=true)."
         )
+        return "\n".join(lines_en)
 
     def _render_demand_forecast(
         self,

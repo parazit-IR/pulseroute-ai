@@ -15,3 +15,6 @@ pulseroute:
   profile: TEST
   allow-external-network: false
   ai-service-url: http://127.0.0.1:19999
+  policy:
+    demo-embargo-active: false
+    fail-closed: true

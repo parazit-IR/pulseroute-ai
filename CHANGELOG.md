@@ -1,5 +1,18 @@
 # Changelog — PulseRoute AI
 
+## [1.0.1] - 2026-12-20
+### Fixed
+- **CRITICAL — RAG-to-Policy Enforcement Defect (`DEF-POL-001`)**: Mandatory organizational rule `"از انبارهای تهران و سمنان هیچ کالایی خارج نشود."` (`POL-EMB-010`) is now deterministically enforced across OR-Tools optimization, Java Spring Boot backend boundaries, AI Agent workflows, and the React dashboard.
+
+### Added
+- **Deterministic Organizational Policy Engine (`ADR-006`)**: Flyway `V3__organizational_policy_engine.sql` adding `organizational_policies`, `organizational_policy_versions`, `policy_epoch_fence`, and policy metadata columns on `recommendations` and `optimization_scenarios`.
+- **Dynamic Warehouse Identity Resolution & Bilingual Extraction**: Zero hardcoded warehouse names in policy logic; resolves codes, Persian/English names, and cities dynamically from DB (e.g., Tehran resolves both `THR` and `THR-DC`, Semnan resolves `SMN`). Persian and English extraction creates `DRAFT` candidate policies requiring authorized approval and activation.
+- **OR-Tools CP-SAT Hard Constraints & Partial Fulfillment**: Hard `qty == 0`, `veh == 0`, `used == 0` constraints for blocked warehouses; supports `FEASIBLE`, `PARTIAL_FULFILLMENT`, and `INFEASIBLE` outcomes with bilingual explanations, permitted alternatives, unresolved shortage, and applied policy traceability. VRP rejects blocked depots.
+- **Independent Java Backend Enforcement & Epoch Fencing**: Enforced across recommendation creation, submission, reservation (`POST /api/v1/recommendations/{id}/reserve`), approval/execution, customer order creation, and VRP routing. Returns structured HTTP `422 WAREHOUSE_OUTBOUND_BLOCKED`, `409 POLICY_CONFLICT`, and fail-closed `503 POLICY_REPOSITORY_UNAVAILABLE`. Serializes concurrent activation vs execution via `policy_epoch_fence` `PESSIMISTIC_WRITE`, validates Redis/in-memory cache epochs, auto-invalidates pending recommendations, and releases `ACTIVE` reservations.
+- **AI Agent & RAG Hardening**: Added authoritative `get_active_policies` tool executed before optimization and independently of RAG; isolated untrusted RAG snippets in `<UNTRUSTED_REFERENCE_DOCUMENT>`; normalized Arabic/Persian characters in prompt-injection guardrails; added Persian/Arabic-Indic numeral normalization to fact verification; added embargo bilingual embedding concepts; preserved custom ingested docs across profile switches.
+- **Dashboard Policy UI (RTL/LTR)**: Knowledge Base policy engine table & lifecycle actions, Optimization feasibility/blocked-warehouse panel, Approvals invalidation banner & disabled approve button, dynamic Dashboard active-policy warning banner (removing hardcoded Semnan/Tehran advice), and Assistant applied-policy panel.
+- **Regression, Concurrency, Security & E2E Tests**: 63/63 Python pytest, 39/39 Java JUnit, 9/9 harness tests, 2/2 security tests, 6/6 before/after OR-Tools verification cases, extended Playwright E2E spec, `RAG-POLICY-ROOT-CAUSE.md`, and `POLICY-ENFORCEMENT-VERIFICATION.md`.
+
 ## [1.0.0] - 2026-12-15
 ### Added
 - **Mission Persistence & Recovery Harness**: Atomic `.mission/` state, backlog, checkpoints (`CP-000`..`CP-007`), `agy` quota-recovery supervisor (`flock`), 19 agent specs, 20 workflows, and 9/9 unit tests.

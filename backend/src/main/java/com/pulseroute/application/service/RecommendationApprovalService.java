@@ -6,6 +6,7 @@ import com.pulseroute.domain.exception.ConflictOperationException;
 import com.pulseroute.domain.exception.DomainInvariantException;
 import com.pulseroute.domain.exception.EntityNotFoundException;
 import com.pulseroute.domain.exception.ForbiddenOperationException;
+import com.pulseroute.domain.exception.PolicyViolationException;
 import com.pulseroute.domain.model.ApprovalPolicyGuard;
 import com.pulseroute.domain.model.InventoryStockCalculator;
 import com.pulseroute.domain.model.RecommendationStatus;
@@ -38,6 +39,8 @@ public class RecommendationApprovalService {
     private final AuditService auditService;
     private final OperationalMetrics metrics;
     private final ObjectMapper objectMapper;
+    private final PolicyEnforcementService policyEnforcementService;
+    private final PolicyInvalidationHelper policyInvalidationHelper;
 
     public RecommendationApprovalService(
             RecommendationRepository recommendationRepository,
@@ -52,7 +55,9 @@ public class RecommendationApprovalService {
             DemandForecastRepository demandForecastRepository,
             AuditService auditService,
             OperationalMetrics metrics,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            PolicyEnforcementService policyEnforcementService,
+            PolicyInvalidationHelper policyInvalidationHelper
     ) {
         this.recommendationRepository = recommendationRepository;
         this.approvalRecordRepository = approvalRecordRepository;
@@ -67,6 +72,8 @@ public class RecommendationApprovalService {
         this.auditService = auditService;
         this.metrics = metrics;
         this.objectMapper = objectMapper;
+        this.policyEnforcementService = policyEnforcementService;
+        this.policyInvalidationHelper = policyInvalidationHelper;
     }
 
     @Transactional(readOnly = true)
@@ -117,6 +124,14 @@ public class RecommendationApprovalService {
             throw new DomainInvariantException("Recommendation must include at least one transfer allocation");
         }
 
+        // Enforce active mandatory outbound policies on every allocation source before creation
+        PolicyEnforcementService.PolicySnapshotBundle snapshot =
+                policyEnforcementService.getActiveMandatoryPolicySnapshot();
+        for (Map<String, Object> alloc : allocations) {
+            String src = String.valueOf(alloc.get("sourceWarehouseCode"));
+            policyEnforcementService.assertOutboundAllowed(src, "INTER_WAREHOUSE_TRANSFER", false);
+        }
+
         int totalCartons = allocations.stream().mapToInt(a -> toInt(a.get("quantityCartons"), 0)).sum();
         if (totalCartons <= 0) {
             throw new DomainInvariantException("Total transfer cartons must be strictly positive");
@@ -150,6 +165,13 @@ public class RecommendationApprovalService {
         rec.setRationaleFa(payload.get("rationaleFa") instanceof String s && !s.isBlank()
                 ? s : "پیشنهاد انتقال موجودی برای انبار " + destination + " (" + sku + ").");
         rec.setPolicyCitationsJson(toJson(payload.getOrDefault("policyCitations", List.of())));
+        rec.setPolicyEpochAtCreation(snapshot.epoch());
+        rec.setAppliedPoliciesJson(toJson(payload.getOrDefault("appliedPolicies",
+                policyEnforcementService.buildPolicySummaryList(snapshot.activeMandatoryPolicies()))));
+        rec.setUnfulfilledShortageCartons(toInt(payload.get("unfulfilledShortageCartons"), 0));
+        rec.setFeasibilityStatus(payload.get("feasibilityStatus") instanceof String fs && !fs.isBlank()
+                ? fs.trim().toUpperCase(Locale.ROOT) : "FEASIBLE");
+        rec.setPolicyInvalidated(false);
         rec.setCreatedBy(createdBy);
         rec.setCreatedByAi(createdByAi);
         Instant now = Instant.now();
@@ -169,6 +191,12 @@ public class RecommendationApprovalService {
                 .orElseThrow(() -> new EntityNotFoundException("Recommendation", String.valueOf(id)));
         RecommendationStatus current = RecommendationStatus.fromString(rec.getStatus());
         current.assertCanTransitionTo(RecommendationStatus.PENDING_APPROVAL);
+
+        List<Map<String, Object>> allocations = parseJsonList(rec.getAllocationsJson());
+        for (Map<String, Object> alloc : allocations) {
+            String src = String.valueOf(alloc.get("sourceWarehouseCode"));
+            policyEnforcementService.assertOutboundAllowed(src, "INTER_WAREHOUSE_TRANSFER", false);
+        }
 
         rec.setStatus(RecommendationStatus.PENDING_APPROVAL.name());
         rec.setUpdatedAt(Instant.now());
@@ -223,8 +251,79 @@ public class RecommendationApprovalService {
     }
 
     @Transactional
+    public Map<String, Object> reserveRecommendation(Long id) {
+        AuthenticatedActor actor = SecurityConfig.currentActor();
+        // Acquire policy epoch fence lock first (strict total lock order vs activatePolicy)
+        policyEnforcementService.acquireEpochFenceLock();
+
+        Recommendation rec = recommendationRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Recommendation", String.valueOf(id)));
+
+        List<Map<String, Object>> allocations = parseJsonList(rec.getAllocationsJson());
+        if (allocations.isEmpty()) {
+            throw new DomainInvariantException("Recommendation has no transfer allocations to reserve");
+        }
+
+        // Authoritative DB policy check on every source warehouse
+        for (Map<String, Object> alloc : allocations) {
+            String srcCode = String.valueOf(alloc.get("sourceWarehouseCode"));
+            policyEnforcementService.assertOutboundAllowed(srcCode, "INTER_WAREHOUSE_TRANSFER", false);
+        }
+
+        // Idempotent if active reservations already exist for this recommendation
+        List<InventoryReservation> existingActive = inventoryReservationRepository.findByRecommendationId(rec.getId()).stream()
+                .filter(r -> ReservationStatus.ACTIVE.name().equals(r.getStatus()))
+                .toList();
+        if (!existingActive.isEmpty()) {
+            return toRecommendationDto(rec);
+        }
+
+        // Sort allocations deterministically by source warehouseCode to prevent AB/BA deadlocks
+        List<Map<String, Object>> sortedAllocs = new ArrayList<>(allocations);
+        sortedAllocs.sort(Comparator.comparing(a -> String.valueOf(a.get("sourceWarehouseCode"))));
+
+        Instant now = Instant.now();
+        int legIdx = 0;
+        int totalReserved = 0;
+        for (Map<String, Object> alloc : sortedAllocs) {
+            legIdx++;
+            String srcCode = String.valueOf(alloc.get("sourceWarehouseCode"));
+            String sku = alloc.containsKey("productSku") ? String.valueOf(alloc.get("productSku")) : rec.getProductSku();
+            int qty = toInt(alloc.get("quantityCartons"), 0);
+            if (qty <= 0) continue;
+
+            InventoryItem src = inventoryItemRepository.findByWarehouseCodeAndProductSkuForUpdate(srcCode, sku)
+                    .orElseThrow(() -> new ConflictOperationException("INSUFFICIENT_INVENTORY",
+                            "No inventory item at source warehouse " + srcCode + " for " + sku));
+            InventoryStockCalculator.assertTransferFeasible(
+                    srcCode, sku,
+                    src.getOnHandCartons(), src.getReservedCartons(), src.getSafetyStockCartons(),
+                    qty, false
+            );
+            src.setReservedCartons(src.getReservedCartons() + qty);
+            src.setUpdatedAt(now);
+            inventoryItemRepository.save(src);
+
+            String resCode = "RES-" + rec.getRecommendationCode() + "-" + legIdx + "-" + UUID.randomUUID().toString().substring(0, 4).toUpperCase();
+            inventoryReservationRepository.save(new InventoryReservation(
+                    resCode, rec.getId(), srcCode, sku, qty, ReservationStatus.ACTIVE.name(), now
+            ));
+            totalReserved += qty;
+        }
+
+        auditService.record("INVENTORY", "INVENTORY_RESERVED", "RECOMMENDATION", rec.getRecommendationCode(), Map.of(
+                "reservedBy", actor.username(),
+                "totalReservedCartons", totalReserved
+        ));
+        return toRecommendationDto(rec);
+    }
+
+    @Transactional
     public Map<String, Object> approveAndExecute(Long id, Long expectedVersion, String comment, String idempotencyKey) {
         AuthenticatedActor actor = SecurityConfig.currentActor();
+
+        // 0. Strict total lock ordering: acquire policy_epoch_fence PESSIMISTIC_WRITE BEFORE any inventory locks
+        policyEnforcementService.acquireEpochFenceLock();
 
         // Idempotent replay check
         if (idempotencyKey != null && !idempotencyKey.isBlank()) {
@@ -267,6 +366,36 @@ public class RecommendationApprovalService {
             throw new DomainInvariantException("Recommendation has no transfer allocations to execute");
         }
 
+        // 3.5. Authoritative Policy Enforcement (holding fence lock, reading DB directly — no cache, no admin override!)
+        Map<String, ActivePolicySnapshot> blockedMap =
+                policyEnforcementService.getBlockedWarehouseMap(true, "INTER_WAREHOUSE_TRANSFER");
+        for (Map<String, Object> alloc : allocations) {
+            String srcCode = String.valueOf(alloc.get("sourceWarehouseCode")).trim().toUpperCase(Locale.ROOT);
+            ActivePolicySnapshot blockingPolicy = blockedMap.get(srcCode);
+            if (blockingPolicy != null) {
+                String reasonEn = "Approval blocked by mandatory outbound policy " + blockingPolicy.policyCode()
+                        + " (v" + blockingPolicy.policyVersion() + ") on warehouse " + srcCode + ".";
+                String reasonFa = "تایید پیشنهاد به دلیل فعال بودن قانون سازمانی ممنوعیت خروج کالا ("
+                        + blockingPolicy.policyCode() + " نسخه " + blockingPolicy.policyVersion()
+                        + ") برای انبار " + srcCode + " مسدود شد.";
+                policyInvalidationHelper.invalidateRecommendationAndReleaseReservations(
+                        rec.getId(),
+                        reasonEn + " | " + reasonFa,
+                        blockingPolicy.policyCode(),
+                        srcCode,
+                        actor.username(),
+                        actor.role()
+                );
+                // This also emits isolated audit WAREHOUSE_OUTBOUND_BLOCKED and throws 422 PolicyViolationException
+                policyEnforcementService.assertOutboundAllowed(srcCode, "INTER_WAREHOUSE_TRANSFER", false);
+            }
+        }
+        // If previously invalidated and now no longer blocked, clear flag before executing
+        if (rec.isPolicyInvalidated()) {
+            rec.setPolicyInvalidated(false);
+            rec.setPolicyInvalidationReason(null);
+        }
+
         Instant now = Instant.now();
         rec.setStatus(RecommendationStatus.APPROVED.name());
         rec.setApprovedBy(actor.username());
@@ -288,10 +417,19 @@ public class RecommendationApprovalService {
         rec.setUpdatedAt(now);
         recommendationRepository.saveAndFlush(rec);
 
-        // 5. Reserve & Execute each allocation atomically with conservation check
+        // 5. Load any existing pre-reservations for this recommendation (avoid double-counting)
+        List<InventoryReservation> existingActiveReservations = inventoryReservationRepository.findByRecommendationId(rec.getId()).stream()
+                .filter(r -> ReservationStatus.ACTIVE.name().equals(r.getStatus()))
+                .collect(Collectors.toCollection(ArrayList::new));
+
+        // Sort allocations deterministically by source warehouseCode to prevent AB/BA deadlocks
+        List<Map<String, Object>> sortedAllocs = new ArrayList<>(allocations);
+        sortedAllocs.sort(Comparator.comparing(a -> String.valueOf(a.get("sourceWarehouseCode"))));
+
+        // Reserve & Execute each allocation atomically with conservation check
         List<String> createdShipments = new ArrayList<>();
         int legIdx = 0;
-        for (Map<String, Object> alloc : allocations) {
+        for (Map<String, Object> alloc : sortedAllocs) {
             legIdx++;
             String srcCode = String.valueOf(alloc.get("sourceWarehouseCode"));
             String dstCode = alloc.containsKey("destinationWarehouseCode")
@@ -306,20 +444,39 @@ public class RecommendationApprovalService {
                     .orElseThrow(() -> new ConflictOperationException("INSUFFICIENT_INVENTORY",
                             "No inventory item at source warehouse " + srcCode + " for " + sku));
 
-            InventoryStockCalculator.assertTransferFeasible(
-                    srcCode, sku,
-                    src.getOnHandCartons(), src.getReservedCartons(), src.getSafetyStockCartons(),
-                    qty, false
-            );
+            InventoryReservation reservation = existingActiveReservations.stream()
+                    .filter(r -> srcCode.equalsIgnoreCase(r.getWarehouseCode()) && sku.equalsIgnoreCase(r.getProductSku()))
+                    .findFirst()
+                    .orElse(null);
 
-            // Create ACTIVE reservation
-            src.setReservedCartons(src.getReservedCartons() + qty);
-            inventoryItemRepository.save(src);
+            if (reservation != null) {
+                existingActiveReservations.remove(reservation);
+                int effectiveReserved = Math.max(0, src.getReservedCartons() - reservation.getReservedCartons());
+                InventoryStockCalculator.assertTransferFeasible(
+                        srcCode, sku,
+                        src.getOnHandCartons(), effectiveReserved, src.getSafetyStockCartons(),
+                        qty, false
+                );
+                if (qty != reservation.getReservedCartons()) {
+                    src.setReservedCartons(effectiveReserved + qty);
+                    inventoryItemRepository.save(src);
+                    reservation.setReservedCartons(qty);
+                }
+            } else {
+                InventoryStockCalculator.assertTransferFeasible(
+                        srcCode, sku,
+                        src.getOnHandCartons(), src.getReservedCartons(), src.getSafetyStockCartons(),
+                        qty, false
+                );
+                // Create ACTIVE reservation
+                src.setReservedCartons(src.getReservedCartons() + qty);
+                inventoryItemRepository.save(src);
 
-            String resCode = "RES-" + rec.getRecommendationCode() + "-" + legIdx + "-" + UUID.randomUUID().toString().substring(0, 4).toUpperCase();
-            InventoryReservation reservation = inventoryReservationRepository.save(new InventoryReservation(
-                    resCode, rec.getId(), srcCode, sku, qty, ReservationStatus.ACTIVE.name(), now
-            ));
+                String resCode = "RES-" + rec.getRecommendationCode() + "-" + legIdx + "-" + UUID.randomUUID().toString().substring(0, 4).toUpperCase();
+                reservation = inventoryReservationRepository.save(new InventoryReservation(
+                        resCode, rec.getId(), srcCode, sku, qty, ReservationStatus.ACTIVE.name(), now
+                ));
+            }
 
             // Lock destination inventory (create if missing)
             InventoryItem dst = inventoryItemRepository.findByWarehouseCodeAndProductSkuForUpdate(dstCode, sku)
@@ -531,6 +688,12 @@ public class RecommendationApprovalService {
         dto.put("rationaleEn", rec.getRationaleEn());
         dto.put("rationaleFa", rec.getRationaleFa());
         dto.put("policyCitations", citations);
+        dto.put("policyEpochAtCreation", rec.getPolicyEpochAtCreation());
+        dto.put("appliedPolicies", parseJsonList(rec.getAppliedPoliciesJson()));
+        dto.put("policyInvalidated", rec.isPolicyInvalidated());
+        dto.put("policyInvalidationReason", rec.getPolicyInvalidationReason());
+        dto.put("unfulfilledShortageCartons", rec.getUnfulfilledShortageCartons());
+        dto.put("feasibilityStatus", rec.getFeasibilityStatus());
         dto.put("createdBy", rec.getCreatedBy());
         dto.put("createdByAi", rec.isCreatedByAi());
         dto.put("approvedBy", rec.getApprovedBy());
